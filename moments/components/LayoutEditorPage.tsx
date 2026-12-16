@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
+import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { ImagePlus, LayoutGrid, Plus, Trash2, Type, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import '@/app/stitch-landing.css';
@@ -399,15 +399,22 @@ const LayoutEditorPage: React.FC<LayoutEditorProps> = ({
       </div>
 
       <DragDropContext onDragEnd={handleDragEnd}>
-        <Droppable droppableId="pages" isCombineEnabled={false} isDropDisabled={false}>
+        <Droppable droppableId="pages" type="DEFAULT">
           {(provided) => (
             <div
               className="flex w-full shrink-0 flex-row gap-3 overflow-x-auto pb-2 lg:w-[168px] lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:pb-0 lg:max-h-[760px]"
-              {...provided.droppableProps}
               ref={provided.innerRef}
+              {...provided.droppableProps}
             >
-              {pages.map((page, index) => (
-                <Draggable key={page.guid || ''} draggableId={page.guid || ''} index={index}>
+              {pages.map((page, index) => {
+                const draggableId = page.guid?.trim() ? page.guid : `page-${index}`;
+                return (
+                <Draggable
+                  key={draggableId}
+                  draggableId={draggableId}
+                  index={index}
+                  ignoreContainerClipping={false}
+                >
                   {(provided) => (
                     <div
                       ref={provided.innerRef}
@@ -430,7 +437,8 @@ const LayoutEditorPage: React.FC<LayoutEditorProps> = ({
                     </div>
                   )}
                 </Draggable>
-              ))}
+                );
+              })}
               {provided.placeholder}
               <button
                 type="button"

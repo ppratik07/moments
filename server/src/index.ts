@@ -181,6 +181,34 @@ app.get("/api/get-presign-url", async (req: Request, res: Response): Promise<voi
   }
 });
 
+app.post(
+  "/api/upload-contribution-image",
+  express.raw({
+    type: (req) => req.headers["content-type"]?.startsWith("image/") ?? false,
+    limit: "5mb",
+  }),
+  async (req: Request, res: Response): Promise<void> => {
+    const body = req.body;
+    if (!Buffer.isBuffer(body) || body.length === 0) {
+      res.status(400).json({ error: "Missing image data" });
+      return;
+    }
+
+    const contentType =
+      (req.headers["content-type"]?.split(";")[0].trim() as string) ||
+      "image/jpeg";
+    const key = `${uuidv4()}.${extensionFromContentType(contentType)}`;
+
+    try {
+      await putObject(key, body, contentType);
+      res.json({ key, url: publicImageUrlForKey(key) });
+    } catch (error) {
+      console.error("Error uploading contribution image:", error);
+      res.status(500).json({ error: "Failed to upload image" });
+    }
+  }
+);
+
 process.on("unhandledRejection", (reason, promise) => {
   console.error("Unhandled Rejection:", reason);
 });
@@ -403,6 +431,18 @@ app.post("/api/save-contribution", async (req, res): Promise<any> => {
         return res.status(400).json({ error: "Invalid images array" });
       }
     }
+
+    const project = await prisma.loginUser.findUnique({
+      where: { id: projectId },
+      select: { id: true },
+    });
+    if (!project) {
+      return res.status(404).json({
+        error:
+          "Project not found. This invite link may be outdated—ask the book owner for a new link or create a project first.",
+      });
+    }
+
     const contribution = await prisma.contribution.create({
       data: {
         projectId,
@@ -459,6 +499,17 @@ app.post("/api/save-contribution", async (req, res): Promise<any> => {
     });
   } catch (error) {
     console.error("Error saving contribution:", error);
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "P2003"
+    ) {
+      return res.status(404).json({
+        error:
+          "Project not found. This invite link may be outdated—ask the book owner for a new link.",
+      });
+    }
     res.status(500).json({ error: "Failed to save contribution" });
   }
 });
