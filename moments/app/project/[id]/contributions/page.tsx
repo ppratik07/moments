@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { RotatingLines } from "react-loader-spinner";
 
 export default function ContributionsPage() {
-  const params: Record<string, string | string[]> | null = useParams();
+  const params = useParams();
   const projectId = Array.isArray(params?.id) ? params.id[0] : params?.id;
   const { projectName, imageKey, loading: projectLoading, error: projectError } = useFetchProject(projectId);
   const { contributionsData, loading: contributionsLoading, error: contributionsError } = useContributions(projectId);

@@ -28,6 +28,10 @@
     "build": "tsc -b",
     "start": "node dist/index.js",
     "seed": "ts-node src/prisma/seed.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

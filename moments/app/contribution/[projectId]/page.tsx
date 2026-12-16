@@ -7,12 +7,12 @@ import {
   ProjectData,
   SignatureEditModal,
 } from "@/components/contribution/SignatureEditModal";
-import StepIndicator from "@/components/contribution/StepIndicator";
+import { ContributionStepper } from "@/components/contribution/ContributionStepper";
 import TipsBox from "@/components/contribution/TipsBox";
 import { Header } from "@/components/landing/Header";
 import LayoutPickerModal from "@/components/LayoutPickerModel";
 import { getImageUrl } from "@/helpers/getImageUrl";
-import Footer from "@/pages/Footer";
+import SiteFooter from "@/components/layout/SiteFooter";
 import { HTTP_BACKEND } from "@/utils/config";
 import axios from "axios";
 import Image from "next/image";
@@ -24,6 +24,8 @@ import { layoutCategories } from "@/components/contribute/layoutCategories";
 import { RotatingLines } from "react-loader-spinner";
 import VideoModal from "@/components/VideoModal";
 import { Button } from "@/components/ui/button";
+import "@/app/stitch-landing.css";
+import { v4 as uuidv4 } from "uuid";
 
 // Type definitions remain unchanged
 interface Position {
@@ -84,20 +86,116 @@ interface ExtendedPage extends Page {
   components?: Component[];
 }
 
+function cloneLayoutComponents(components: Component[]): Component[] {
+  return JSON.parse(JSON.stringify(components)) as Component[];
+}
+
+function layoutIndexFromEditorLayout(layout: Layout | number): number {
+  if (typeof layout === "number" && !Number.isNaN(layout)) {
+    return layout >= 0 && layout < availableLayouts.length ? layout : 0;
+  }
+  if (layout && typeof layout === "object" && "guid" in layout) {
+    const byGuid = availableLayouts.findIndex((item) => item.guid === layout.guid);
+    if (byGuid >= 0) return byGuid;
+    if (layout.name) {
+      const byName = availableLayouts.findIndex((item) => item.name === layout.name);
+      if (byName >= 0) return byName;
+    }
+  }
+  return 0;
+}
+
+function createEmptyContributionPage(layoutIndex = 0): ExtendedPage {
+  const safeIndex =
+    layoutIndex >= 0 && layoutIndex < availableLayouts.length ? layoutIndex : 0;
+  return {
+    guid: uuidv4(),
+    layout: safeIndex,
+    images: [null, null, null, null],
+    message: "",
+    components: cloneLayoutComponents(availableLayouts[safeIndex].components),
+  };
+}
+
+function photoSlotIndexForComponent(
+  components: Component[] | undefined,
+  componentIndex: number
+): number {
+  let photoIdx = 0;
+  for (let i = 0; i < (components?.length ?? 0); i++) {
+    if (components![i].type === "photo") {
+      if (i === componentIndex) return photoIdx;
+      photoIdx++;
+    }
+  }
+  return -1;
+}
+
+function applyPhotoToPage(
+  page: ExtendedPage,
+  componentIndex: number,
+  imageUrl: string | null
+): ExtendedPage {
+  const components = page.components ?? [];
+  const photoSlot = photoSlotIndexForComponent(components, componentIndex);
+  const updatedComponents = components.map((comp, compIndex) =>
+    compIndex === componentIndex && comp.type === "photo"
+      ? {
+          ...comp,
+          image_url: imageUrl ?? "",
+          original: {
+            url: imageUrl ?? "",
+            cropping_info: {
+              x_position: 0,
+              y_position: 0,
+              width: 0,
+              height: 0,
+            },
+          },
+        }
+      : comp
+  );
+  const images = [...(page.images ?? [null, null, null, null])];
+  if (photoSlot >= 0) {
+    images[photoSlot] = imageUrl;
+  }
+  return { ...page, components: updatedComponents, images };
+}
+
+function imagesFromPhotoComponents(components: Component[] | undefined): (string | null)[] {
+  const urls =
+    components
+      ?.filter((c) => c.type === "photo")
+      .map((c) => (c.image_url ? c.image_url : null)) ?? [];
+  const padded = [...urls];
+  while (padded.length < 4) padded.push(null);
+  return padded;
+}
+
+function extractKeyFromImageUrl(url: string): string {
+  const cleaned = url.split("?")[0];
+  const uploadsSegment = "/uploads/";
+  if (cleaned.includes(uploadsSegment)) {
+    return cleaned.slice(cleaned.indexOf(uploadsSegment) + uploadsSegment.length);
+  }
+  const r2Prefix =
+    "https://pub-7e95bf502cc34aea8d683b14cb66fc8d.r2.dev/memorylane/";
+  if (cleaned.startsWith(r2Prefix)) {
+    return cleaned.slice(r2Prefix.length);
+  }
+  const memorylaneMatch = cleaned.match(/memorylane\/(.+)$/);
+  if (memorylaneMatch) return memorylaneMatch[1];
+  return cleaned.split("/").pop() ?? cleaned;
+}
+
 export default function ContributionPage() {
   const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
   const [signature, setSignature] = useState("Your Name Here");
-  const [pages, setPages] = useState<ExtendedPage[]>([
-    {
-      layout: 0,
-      images: [null, null, null, null],
-      message: "",
-      components: availableLayouts[0].components,
-    },
-  ]);
+  const [pages, setPages] = useState<ExtendedPage[]>([createEmptyContributionPage(0)]);
   const [activePage, setActivePage] = useState(0);
   const [showLayoutModal, setShowLayoutModal] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [isSavingNext, setIsSavingNext] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showVideoModal, setShowVideoModal] = useState<boolean>(false);
   const [, setContributionId] = useState<string | null>(null);
@@ -116,15 +214,15 @@ export default function ContributionPage() {
         setIsLoading(true);
         setLoadError(null);
 
-        // First try to get from localStorage
-        const raw = localStorage.getItem(`project-${projectId}`);
-        if (raw) {
-          setProjectData(JSON.parse(raw));
-          setIsLoading(false);
-          return;
+        const cached = localStorage.getItem(`project-${projectId}`);
+        if (cached) {
+          try {
+            setProjectData(JSON.parse(cached));
+          } catch {
+            localStorage.removeItem(`project-${projectId}`);
+          }
         }
 
-        // If not in localStorage, try to fetch from backend
         const response = await axios.get(
           `${HTTP_BACKEND}/api/user-projects/${projectId}`
         );
@@ -135,7 +233,6 @@ export default function ContributionPage() {
             eventDescription: response.data.project.eventDescription || "",
           };
           setProjectData(projectData);
-          // Save to localStorage for future use
           localStorage.setItem(
             `project-${projectId}`,
             JSON.stringify(projectData)
@@ -145,7 +242,11 @@ export default function ContributionPage() {
         }
       } catch (error) {
         console.error("Error loading project data:", error);
-        setLoadError("Failed to load project data. Please try again later.");
+        localStorage.removeItem(`project-${projectId}`);
+        setProjectData(null);
+        setLoadError(
+          "This project was not found. The link may be old or the book may have been created on another database—create a new project and share the new invite link."
+        );
       } finally {
         setIsLoading(false);
       }
@@ -157,7 +258,7 @@ export default function ContributionPage() {
   }, [projectId]);
 
   const handleNextClick = async () => {
-    setUploading(true);
+    setIsSavingNext(true);
     setError(null);
 
     try {
@@ -203,22 +304,19 @@ export default function ContributionPage() {
       router.push(`/contribution/${projectId}/fill-information?contributionId=${response.data.contributionId}`);
     } catch (error) {
       console.error("Error saving contribution:", error);
-      setError("Failed to save your contribution. Please try again.");
-    } finally {
-      setUploading(false);
+      if (axios.isAxiosError(error) && error.response?.data?.error) {
+        setError(String(error.response.data.error));
+      } else {
+        setError("Failed to save your contribution. Please try again.");
+      }
+      setIsSavingNext(false);
     }
-  };
-
-  const extractKeyFromUrl = (url: string): string => {
-    const prefix =
-      "https://pub-7e95bf502cc34aea8d683b14cb66fc8d.r2.dev/memorylane/";
-    return url.replace(prefix, "");
   };
 
   const handleFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
     pageIndex: number,
-    slotIndex: number
+    componentIndex: number
   ) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -237,58 +335,28 @@ export default function ContributionPage() {
     setError(null);
 
     try {
-      const response = await fetch(
-        `${HTTP_BACKEND}/api/get-presign-url?fileType=${encodeURIComponent(
-          file.type
-        )}`
-      );
-      if (!response.ok) {
-        throw new Error(
-          `Failed to fetch presigned URL: ${response.statusText}`
-        );
-      }
-      const { uploadUrl, key } = await response.json();
-
-      const uploadResponse = await fetch(uploadUrl, {
-        method: "PUT",
+      const response = await fetch(`${HTTP_BACKEND}/api/upload-contribution-image`, {
+        method: "POST",
         body: file,
         headers: { "Content-Type": file.type },
       });
-
-      if (!uploadResponse.ok) {
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}));
         throw new Error(
-          `Failed to upload image to R2: ${uploadResponse.statusText}`
+          (errBody as { error?: string }).error ||
+            `Failed to upload image: ${response.statusText}`
         );
       }
-
-      const imageUrl = `https://pub-7e95bf502cc34aea8d683b14cb66fc8d.r2.dev/memorylane/${key}`;
+      const { key, url } = (await response.json()) as { key: string; url?: string };
+      const imageUrl = url || getImageUrl(key);
 
       setPages((prev) => {
         const newPages = [...prev];
-        const updatedComponents =
-          newPages[pageIndex].components?.map((comp, compIndex) =>
-            comp.type === "photo" && compIndex === slotIndex
-              ? {
-                  ...comp,
-                  image_url: imageUrl,
-                  original: {
-                    url: imageUrl,
-                    cropping_info: {
-                      x_position: 0,
-                      y_position: 0,
-                      width: 0,
-                      height: 0,
-                    },
-                  },
-                }
-              : comp
-          ) || [];
-        newPages[pageIndex] = {
-          ...newPages[pageIndex],
-          images: [...newPages[pageIndex].images],
-          components: updatedComponents,
-        };
-        newPages[pageIndex].images[slotIndex] = imageUrl;
+        newPages[pageIndex] = applyPhotoToPage(
+          newPages[pageIndex],
+          componentIndex,
+          imageUrl
+        );
         return newPages;
       });
     } catch (error) {
@@ -300,14 +368,22 @@ export default function ContributionPage() {
     }
   };
 
-  const handleRemoveImage = async (pageIndex: number, slotIndex: number) => {
+  const handleRemoveImage = async (pageIndex: number, componentIndex: number) => {
     try {
-      const imageUrl = pages[pageIndex].images[slotIndex];
+      const components = pages[pageIndex].components ?? [];
+      const comp = components[componentIndex];
+      const photoSlot = photoSlotIndexForComponent(components, componentIndex);
+      const imageUrl =
+        comp?.type === "photo" && comp.image_url
+          ? comp.image_url
+          : photoSlot >= 0
+            ? pages[pageIndex].images[photoSlot]
+            : null;
       if (!imageUrl) {
         throw new Error("No image to delete");
       }
 
-      const key = extractKeyFromUrl(imageUrl);
+      const key = extractKeyFromImageUrl(imageUrl);
       const response = await axios.delete(`${HTTP_BACKEND}/api/delete-image`, {
         params: { key },
       });
@@ -318,30 +394,11 @@ export default function ContributionPage() {
 
       setPages((prev) => {
         const newPages = [...prev];
-        const updatedComponents =
-          newPages[pageIndex].components?.map((comp, compIndex) =>
-            comp.type === "photo" && compIndex === slotIndex
-              ? {
-                  ...comp,
-                  image_url: "",
-                  original: {
-                    url: "",
-                    cropping_info: {
-                      x_position: 0,
-                      y_position: 0,
-                      width: 0,
-                      height: 0,
-                    },
-                  },
-                }
-              : comp
-          ) || [];
-        newPages[pageIndex] = {
-          ...newPages[pageIndex],
-          images: [...newPages[pageIndex].images],
-          components: updatedComponents,
-        };
-        newPages[pageIndex].images[slotIndex] = null;
+        newPages[pageIndex] = applyPhotoToPage(
+          newPages[pageIndex],
+          componentIndex,
+          null
+        );
         return newPages;
       });
     } catch (error) {
@@ -367,15 +424,7 @@ export default function ContributionPage() {
 
   const addPage = () => {
     setPages((prev) => {
-      const newPages = [
-        ...prev,
-        {
-          layout: 0,
-          images: [null, null, null, null],
-          message: "",
-          components: availableLayouts[0].components,
-        },
-      ];
+      const newPages = [...prev, createEmptyContributionPage(0)];
       setActivePage(newPages.length - 1);
       return newPages;
     });
@@ -449,7 +498,7 @@ export default function ContributionPage() {
   return (
     <div className="flex flex-col min-h-screen w-full overflow-x-hidden">
       <Header isSignedIn={false} />
-      <main className="bg-gradient-to-b from-white to-purple-50 pb-20 flex-grow pt-20">
+      <main className="stitch-landing flex-grow bg-gradient-to-b from-[var(--color-surface)] to-[var(--color-surface-container-low)] pb-20 pt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <section className="py-6 sm:py-8 md:py-12 flex flex-col md:grid md:grid-cols-2 gap-4 sm:gap-8 md:gap-12">
             <div className="space-y-3 sm:space-y-4">
@@ -500,7 +549,7 @@ export default function ContributionPage() {
             </div>
           </section>
 
-          <StepIndicator currentStep={1} />
+          <ContributionStepper currentStep={1} className="mb-2" />
           <VideoModal
             isOpen={showVideoModal}
             onClose={() => setShowVideoModal(false)}
@@ -535,18 +584,43 @@ export default function ContributionPage() {
                 pages={mappedPages}
                 //@ts-expect-error : Not sure of the types
                 setPages={(newPages: Page[]) => {
-                  const updatedPages = newPages.map((page, index) => ({
-                    layout: layoutCategories.findIndex(
-                      (cat) => cat.title === availableLayouts[page.layout]?.name
-                    ),
-                    images: pages[index].images,
-                    message:
-                      (page as ExtendedPage).components?.find(
-                        (comp) => comp.type === "paragraph"
-                      )?.value || "",
-                    components: (page as ExtendedPage).components,
-                  }));
+                  const updatedPages: ExtendedPage[] = newPages.map((page, index) => {
+                    const editorPage = page as ExtendedPage & { layout: Layout | number };
+                    const layoutIndex = layoutIndexFromEditorLayout(editorPage.layout);
+                    const previous = pages[index];
+
+                    const syncedImages = imagesFromPhotoComponents(editorPage.components);
+                    const previousImages = previous?.images ?? [null, null, null, null];
+                    const mergedImages = syncedImages.map(
+                      (url, i) => url ?? previousImages[i] ?? null
+                    );
+
+                    return {
+                      guid:
+                        editorPage.guid ||
+                        previous?.guid ||
+                        uuidv4(),
+                      layout: layoutIndex,
+                      images: mergedImages,
+                      message:
+                        editorPage.components?.find((comp) => comp.type === "paragraph")
+                          ?.value ||
+                        editorPage.components?.find((comp) => comp.type === "caption")?.value ||
+                        editorPage.components?.find((comp) => comp.type === "heading")?.value ||
+                        previous?.message ||
+                        "",
+                      components:
+                        editorPage.components ??
+                        cloneLayoutComponents(availableLayouts[layoutIndex].components),
+                    };
+                  });
                   setPages(updatedPages);
+                  setActivePage((current) => {
+                    if (newPages.length > pages.length) {
+                      return newPages.length - 1;
+                    }
+                    return Math.min(current, Math.max(updatedPages.length - 1, 0));
+                  });
                 }}
                 currentPageIndex={activePage}
                 setCurrentPageIndex={setActivePage}
@@ -559,10 +633,19 @@ export default function ContributionPage() {
             </div>
           </section>
 
-          <TipsBox onNextClick={handleNextClick} />
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            >
+              {error}
+            </div>
+          )}
+
+          <TipsBox onNextClick={handleNextClick} isLoading={isSavingNext} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
       <LayoutPickerModal
         open={showLayoutModal}
         onClose={() => setShowLayoutModal(false)}

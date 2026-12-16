@@ -1,0 +1,378 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Moments (MemoryLane) architecture",
+    "output": ".archify/architecture-moments-repo-20261216-103858/moments-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/ppratik07/moments.git",
+      "provider": "github",
+      "revision": "d281f1b4a01baf29afd1cd581f01fc44640d8cc9"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Users",
+      "sublabel": "Owners & contributors (browser)",
+      "sources": [
+        {
+          "path": "README.md",
+          "line": 3,
+          "end_line": 13,
+          "label": "Features"
+        }
+      ]
+    },
+    {
+      "id": "ext",
+      "type": "external",
+      "label": "Chrome extension",
+      "sublabel": "Popup shortcut to the site",
+      "sources": [
+        {
+          "path": "chrome extension/manifest.json",
+          "line": 1,
+          "end_line": 10
+        }
+      ]
+    },
+    {
+      "id": "clerk",
+      "type": "security",
+      "label": "Clerk",
+      "sublabel": "Sign-in, session JWT",
+      "tag": "RS256 JWT",
+      "sources": [
+        {
+          "path": "moments/app/layout.tsx",
+          "line": 121,
+          "label": "ClerkProvider"
+        },
+        {
+          "path": "server/src/middleware/middleware.ts",
+          "line": 9,
+          "end_line": 40,
+          "label": "verify JWT"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Next.js frontend",
+      "sublabel": "moments/ app router :3000",
+      "sources": [
+        {
+          "path": "moments/package.json",
+          "line": 41,
+          "label": "next 15"
+        },
+        {
+          "path": "moments/utils/config.ts",
+          "line": 1,
+          "end_line": 20,
+          "label": "backend URL"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Express API",
+      "sublabel": "server/src/index.ts",
+      "sources": [
+        {
+          "path": "server/src/index.ts",
+          "line": 37,
+          "end_line": 50,
+          "label": "CORS + JSON"
+        },
+        {
+          "path": "server/src/index.ts",
+          "line": 1583,
+          "end_line": 1598,
+          "label": "authed route"
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "authMiddleware",
+      "sublabel": "Guards owner routes",
+      "sources": [
+        {
+          "path": "server/src/middleware/middleware.ts",
+          "line": 9,
+          "end_line": 40
+        }
+      ]
+    },
+    {
+      "id": "book",
+      "type": "backend",
+      "label": "Book PDF builder",
+      "sublabel": "generateBookHtml",
+      "sources": [
+        {
+          "path": "server/src/index.ts",
+          "line": 1083,
+          "label": "generateBookHtml call"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "via Prisma",
+      "sources": [
+        {
+          "path": "server/prisma/schema.prisma",
+          "line": 11,
+          "end_line": 14
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 5,
+          "end_line": 12
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Image storage",
+      "sublabel": "R2 (S3 API) or local uploads/",
+      "sources": [
+        {
+          "path": "server/src/storage.ts",
+          "line": 14,
+          "end_line": 37,
+          "label": "R2 client"
+        },
+        {
+          "path": "server/src/storage.ts",
+          "line": 30,
+          "end_line": 37,
+          "label": "local vs R2"
+        }
+      ]
+    },
+    {
+      "id": "pay",
+      "type": "cloud",
+      "label": "Razorpay",
+      "sublabel": "Orders & signature check",
+      "sources": [
+        {
+          "path": "server/src/index.ts",
+          "line": 1598,
+          "label": "orders.create"
+        },
+        {
+          "path": "server/src/index.ts",
+          "line": 1660,
+          "label": "verify signature"
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "type": "cloud",
+      "label": "Shiprocket",
+      "sublabel": "Courier serviceability",
+      "sources": [
+        {
+          "path": "server/src/index.ts",
+          "line": 1542,
+          "end_line": 1545
+        }
+      ]
+    },
+    {
+      "id": "print",
+      "type": "cloud",
+      "label": "Lulu",
+      "sublabel": "Print-on-demand",
+      "sources": [
+        {
+          "path": "server/src/index.ts",
+          "line": 1803,
+          "end_line": 1805,
+          "label": "Lulu auth"
+        },
+        {
+          "path": "server/src/index.ts",
+          "line": 1823,
+          "end_line": 1825,
+          "label": "file upload"
+        }
+      ]
+    },
+    {
+      "id": "pdf",
+      "type": "cloud",
+      "label": "DocRaptor",
+      "sublabel": "HTML to PDF",
+      "sources": [
+        {
+          "path": "server/src/index.ts",
+          "line": 1102,
+          "end_line": 1104
+        }
+      ]
+    },
+    {
+      "id": "mail",
+      "type": "cloud",
+      "label": "Resend",
+      "sublabel": "Email",
+      "sources": [
+        {
+          "path": "server/src/index.ts",
+          "line": 1907
+        },
+        {
+          "path": "server/src/index.ts",
+          "line": 1918,
+          "label": "emails.send"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Backend (server/)",
+      "wraps": [
+        "api",
+        "auth",
+        "book"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-web",
+      "from": "user",
+      "to": "web",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ext-web",
+      "from": "ext",
+      "to": "web",
+      "label": "opens site",
+      "variant": "dashed"
+    },
+    {
+      "id": "web-clerk",
+      "from": "web",
+      "to": "clerk",
+      "label": "sign-in",
+      "variant": "security"
+    },
+    {
+      "id": "web-api",
+      "from": "web",
+      "to": "api",
+      "label": "REST + Bearer JWT",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-auth",
+      "from": "api",
+      "to": "auth",
+      "label": "owner routes",
+      "variant": "security"
+    },
+    {
+      "id": "api-db",
+      "from": "api",
+      "to": "db",
+      "label": "Prisma queries"
+    },
+    {
+      "id": "api-store",
+      "from": "api",
+      "to": "store",
+      "label": "put / delete / presign"
+    },
+    {
+      "id": "web-store",
+      "from": "web",
+      "to": "store",
+      "label": "upload via presigned URL",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-book",
+      "from": "api",
+      "to": "book",
+      "label": "render book"
+    },
+    {
+      "id": "book-pdf",
+      "from": "book",
+      "to": "pdf",
+      "label": "HTML to PDF"
+    },
+    {
+      "id": "api-pay",
+      "from": "api",
+      "to": "pay",
+      "label": "create order, verify"
+    },
+    {
+      "id": "api-ship",
+      "from": "api",
+      "to": "ship",
+      "label": "courier rates"
+    },
+    {
+      "id": "api-print",
+      "from": "api",
+      "to": "print",
+      "label": "upload PDF, print job"
+    },
+    {
+      "id": "api-mail",
+      "from": "api",
+      "to": "mail",
+      "label": "send email",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Runtime",
+      "items": [
+        "docker-compose runs postgres, server and frontend on one network",
+        "Frontend finds the API via NEXT_PUBLIC_API_URL or a hostname fallback"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Storage",
+      "items": [
+        "Local uploads/ is used when USE_LOCAL_FILE_STORAGE is on, in development, or when R2_ENDPOINT is localhost; otherwise R2"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Auth",
+      "items": [
+        "Clerk issues the session; the server verifies the RS256 JWT with CLERK_JWT_PUBLIC_KEY"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a5452b7a-d647-4106-b3ca-e360b0c221cd",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/pratikprajapati/Documents/Code/Projects/moments/.archify/architecture-moments-repo-20261216-103858/candidate.json",
+  "output": "/Users/pratikprajapati/Documents/Code/Projects/moments/.archify/architecture-moments-repo-20261216-103858/moments-architecture.html",
+  "specification": {
+    "sha256": "3cbe395e7d274a4e1f3baa048e6081eb84687d003c6ef917d5c5ed3faf74f529",
+    "bytes": 8060
+  },
+  "artifact": {
+    "sha256": "d08d7e00f0524f924fac34c513474f4b706d43b22e4fe2cb0e5ff83dcdb3fecb",
+    "bytes": 969924
+  }
+}
