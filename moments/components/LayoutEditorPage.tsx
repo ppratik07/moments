@@ -413,7 +413,6 @@ const LayoutEditorPage: React.FC<LayoutEditorProps> = ({
                   key={draggableId}
                   draggableId={draggableId}
                   index={index}
-                  ignoreContainerClipping={false}
                 >
                   {(provided) => (
                     <div
