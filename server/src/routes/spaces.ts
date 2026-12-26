@@ -29,6 +29,7 @@ import {
   sniffContentType,
   verifyPassword,
 } from "../services/spaceSecurity";
+import { clientIp } from "../utils/uploads";
 
 const OWNER_SESSION_MS = 12 * 60 * 60 * 1000;
 const VISITOR_SESSION_MS = 6 * 60 * 60 * 1000;
@@ -504,10 +505,7 @@ export function createSpacesRouter(prisma: PrismaClient): Router {
     res.set("Cache-Control", "no-store");
     const space = await sharedSpace(req);
     if (space.sharePasswordHash) {
-      // Last X-Forwarded-For entry is the one added by the hosting proxy.
-      const forwarded = String(req.headers["x-forwarded-for"] ?? "");
-      const ip = forwarded.split(",").pop()?.trim() || req.ip;
-      if (!perClient.allow(`${space.id}:${ip}`) || !perLink.allow(space.id)) {
+      if (!perClient.allow(`${space.id}:${clientIp(req)}`) || !perLink.allow(space.id)) {
         throw new HttpError(429, "Too many attempts. Please try again in a few minutes.");
       }
       const password = req.body?.password;

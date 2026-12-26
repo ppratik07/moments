@@ -32,6 +32,8 @@ const env = {
   RAZORPAY_KEY_ID: "test",
   RAZORPAY_KEY_SECRET: "test",
   RESEND_API_KEY: "re_test",
+  DOCRAPTER_API_KEY: "",
+  BOOK_PRICE_PAISE: "9900",
 };
 
 let server;
@@ -39,11 +41,12 @@ let log = "";
 
 before(async () => {
   execFileSync("npx", ["prisma", "migrate", "deploy"], { env, stdio: "pipe" });
-  server = spawn(process.execPath, ["-r", "ts-node/register", "src/index.ts"], { env });
+  server = spawn(process.execPath, ["-r", "ts-node/register", "-r", "./test/stub-print.cjs", "src/index.ts"], { env });
   server.stdout.on("data", (d) => (log += d));
   server.stderr.on("data", (d) => (log += d));
   for (let i = 0; i < 200; i++) {
     try {
+      if (server.exitCode !== null) break;
       if ((await fetch(`${BASE}/api/health`)).ok) return;
     } catch {}
     await new Promise((r) => setTimeout(r, 200));
@@ -83,6 +86,7 @@ const upload = (spaceId, kind, body, token = alice) =>
   });
 
 let projectId;
+const unusedAfterDelete = [];
 
 test("existing memory book workflows still work", async () => {
   const created = await call("POST", "/api/users", {
@@ -104,7 +108,9 @@ test("existing memory book workflows still work", async () => {
   });
   assert.equal(cover.status, 200);
   assert.equal((await call("GET", `/uploads/${cover.data.key}`)).status, 200);
-  await call("DELETE", `/api/delete-image?key=${cover.data.key}`);
+  // The cover is in use, so anonymous deletion is refused.
+  assert.equal((await call("DELETE", `/api/delete-image?key=${cover.data.key}`)).status, 403);
+  unusedAfterDelete.push(cover.data.key);
 
   const contribution = await call("POST", "/api/save-contribution", {
     json: {
@@ -114,8 +120,8 @@ test("existing memory book workflows still work", async () => {
     },
   });
   assert.equal(contribution.status, 200);
-  assert.equal((await call("GET", `/api/contributions/${projectId}`)).data.totalContributions, 1);
-  assert.equal((await call("GET", `/api/preview/${projectId}`)).status, 200);
+  assert.equal((await call("GET", `/api/contributions/${projectId}`, { token: alice })).data.totalContributions, 1);
+  assert.equal((await call("GET", `/api/preview/${projectId}`, { token: alice })).status, 200);
 
   const layouts = await call("POST", "/api/layouts", {
     token: alice,
@@ -297,4 +303,128 @@ test("360° space: create, fill, share, revoke, delete", async () => {
     assert.equal((await call("DELETE", `/api/spaces/${spaceId}`, { token: alice })).status, 204);
   }
   assert.equal((await media(assets.panorama, owner)).status, 401);
+});
+
+test("book data and payments are limited to the owner", async () => {
+  const book = (await call("POST", "/api/users", {
+    token: alice,
+    json: { projectName: "Private", bookName: "P", eventType: "Birthday" },
+  })).data.projectId;
+
+  for (const path of [
+    `/api/contributions/${book}`, `/api/preview/${book}`, `/api/layouts/${book}`,
+    `/api/pdf/${book}`, `/contributions/count/${book}`, `/api/lastcontribution/${book}`,
+    `/api/deadline/${book}`, `/api/project-status/${book}`, `/api/orders/${book}`,
+  ]) {
+    assert.equal((await call("GET", path)).status, 401, `anonymous ${path}`);
+    assert.equal((await call("GET", path, { token: mallory })).status, 404, `stranger ${path}`);
+  }
+  // The invite link still shows the book's name to contributors.
+  assert.equal((await call("GET", `/api/user-projects/${book}`)).status, 200);
+
+  const patch = { imageKey: "x", uploadUrl: "y" };
+  assert.equal((await call("PATCH", `/api/users/${book}/upload-image`, { json: patch })).status, 401);
+  assert.equal((await call("PATCH", `/api/users/${book}/upload-image`, { token: mallory, json: patch })).status, 404);
+  assert.equal((await call("POST", "/api/feedback", { token: mallory, json: { projectId: book, content: "x" } })).status, 404);
+  assert.equal((await call("POST", `/api/print/${book}`, { token: mallory, json: { order_id: "o" } })).status, 404);
+  assert.equal((await call("GET", "/api/order?order_id=o")).status, 401);
+
+  // PDF needs a verified payment
+  assert.equal((await call("GET", `/api/pdf/${book}`, { token: alice })).status, 402);
+  assert.equal((await call("POST", "/api/create-order", { token: alice, json: { project_id: book, amount: 100 } })).status, 400);
+  assert.equal((await call("POST", "/api/create-order", { token: mallory, json: { project_id: book, amount: 9900 } })).status, 404);
+
+  const orderId = `order_${Date.now()}`;
+  const pay = (project_id, signature) => call("POST", "/api/verify-payment", {
+    token: alice,
+    json: { razorpay_order_id: orderId, razorpay_payment_id: "pay_1", razorpay_signature: signature, project_id, amount: 9900 },
+  });
+  const signature = crypto.createHmac("sha256", "test").update(`${orderId}|pay_1`).digest("hex");
+  assert.equal((await pay(book, "forged")).status, 400);
+  assert.equal((await pay(book, signature)).status, 200);
+  assert.equal((await call("GET", `/api/order?order_id=${orderId}`, { token: mallory })).status, 404);
+  const second = (await call("POST", "/api/users", {
+    token: alice,
+    json: { projectName: "Second", bookName: "S", eventType: "Birthday" },
+  })).data.projectId;
+  assert.equal((await pay(second, signature)).status, 400, "one payment, one book");
+  // Past the payment gate; stops only because no PDF key is configured here.
+  const pdf = await call("GET", `/api/pdf/${book}`, { token: alice });
+  assert.equal(pdf.data.error, "PDF generation is not configured");
+});
+
+test("uploads cannot be abused", async () => {
+  const upload = (body, type = "image/png") =>
+    call("POST", "/api/upload-contribution-image", { body, headers: { "Content-Type": type } });
+  assert.equal((await upload(Buffer.from("<svg onload=alert(1)>"), "image/svg+xml")).status, 415);
+
+  const saved = await upload(PNG);
+  assert.equal(saved.status, 200);
+  const { key, url } = saved.data;
+  // A contributor can remove a photo they have not submitted yet.
+  assert.equal((await call("DELETE", `/api/delete-image?key=${key}`)).status, 200);
+
+  for (const bad of ["../.env", "..%2F..%2Fpackage.json", "", "spaces/a.png"]) {
+    assert.equal((await call("DELETE", `/api/delete-image?key=${bad}`)).status, 400, bad);
+  }
+  assert.equal((await call("GET", "/api/get-presign-url?fileType=image/png")).status, 401);
+  assert.equal((await call("GET", "/api/get-presign-url?fileType=text/html", { token: alice })).status, 400);
+
+  // Once saved in a book, it cannot be deleted anonymously.
+  const used = (await upload(PNG)).data;
+  const book = (await call("POST", "/api/users", {
+    token: alice,
+    json: { projectName: "Used", bookName: "U", eventType: "Birthday" },
+  })).data.projectId;
+  const saveRes = await call("POST", "/api/save-contribution", {
+    json: {
+      projectId: book, signature: "s",
+      pages: [{ guid: crypto.randomUUID(), layoutId: 1, images: [used.url], message: "", components: [] }],
+    },
+  });
+  assert.equal(saveRes.status, 200);
+  assert.equal((await call("DELETE", `/api/delete-image?key=${used.key}`)).status, 403);
+  assert.equal((await call("DELETE", `/api/user-projects/${book}`, { token: alice })).status, 204);
+  assert.equal((await call("DELETE", `/api/delete-image?key=${used.key}`)).status, 200);
+});
+
+// Remove the cover uploaded by the first test, now that its book is gone.
+after(async () => {
+  const { rm } = await import("node:fs/promises");
+  await Promise.all(unusedAfterDelete.map((key) => rm(`uploads/${key}`, { force: true })));
+});
+
+test("the owner sees the saved deadline; contributors do not", async () => {
+  const book = (await call("POST", "/api/users", {
+    token: alice,
+    json: { projectName: "Deadline", bookName: "D", eventType: "Birthday" },
+  })).data.projectId;
+  const deadlineDate = new Date(Date.now() + 864e5 * 10).toISOString();
+  await call("PATCH", `/api/user-projects/${book}`, { token: alice, json: { deadlineDate } });
+
+  const owner = await call("GET", `/api/user-projects/${book}`, { token: alice });
+  assert.equal(owner.data.project.deadlineDate, deadlineDate);
+  const invited = await call("GET", `/api/user-projects/${book}`);
+  assert.equal(invited.data.project.projectName, "Deadline");
+  assert.equal(invited.data.project.deadlineDate, undefined);
+  assert.equal((await call("GET", `/api/user-projects/${book}`, { token: mallory })).status, 404);
+});
+
+test("a paid order creates exactly one print job", async () => {
+  const book = (await call("POST", "/api/users", {
+    token: alice,
+    json: { projectName: "Print", bookName: "P", eventType: "Birthday" },
+  })).data.projectId;
+  const orderId = `order_print_${Date.now()}`;
+  const signature = crypto.createHmac("sha256", "test").update(`${orderId}|pay`).digest("hex");
+  await call("POST", "/api/verify-payment", {
+    token: alice,
+    json: { razorpay_order_id: orderId, razorpay_payment_id: "pay", razorpay_signature: signature, project_id: book, amount: 9900 },
+  });
+  const print = () => call("POST", `/api/print/${book}`, { token: alice, json: { order_id: orderId } });
+  const first = await print();
+  assert.equal(first.status, 200, log.slice(-2000));
+  const again = await print();
+  assert.equal(again.data.print_job_id, first.data.print_job_id);
+  assert.equal(log.split("STUB print job").length - 1, 1, "printer asked once");
 });

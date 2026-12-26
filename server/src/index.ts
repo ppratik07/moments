@@ -11,7 +11,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { v4 as uuidv4 } from "uuid";
 import { PrismaClient } from "@prisma/client";
-import { Request, Response } from "express";
+import { Request, Response, NextFunction } from "express";
 import { authMiddleware } from "./middleware/middleware";
 import request from "request";
 import Stripe from "stripe";
@@ -23,6 +23,9 @@ import { generateBookHtml } from "./services/generateBookHtml";
 import { Resend } from "resend";
 import { EmailTemplate } from "./utils/template/emailTemplate";
 import { createSpacesRouter } from "./routes/spaces";
+import { ownsProject, requireProjectOwner } from "./middleware/ownership";
+import { clientIp, isKeyInUse, isUploadKey, sniffPhoto } from "./utils/uploads";
+import { createLimiter } from "./services/spaceSecurity";
 import {
   deleteObject,
   ensureUploadDir,
@@ -56,6 +59,10 @@ if (useLocalFileStorage()) {
 }
 
 const prisma = new PrismaClient();
+const ownerOnly = [authMiddleware, requireProjectOwner(prisma)];
+const uploadLimit = createLimiter(60, 15 * 60 * 1000);
+const emailLimit = createLimiter(20, 15 * 60 * 1000);
+const BOOK_PRICE_PAISE = Number(process.env.BOOK_PRICE_PAISE) || 9900;
 
 interface AuthRequest extends Request {
   userId?: string;
@@ -83,22 +90,6 @@ const razorpay = new Razorpay({
 function stripQueryParams(url: string) {
   const index = url.indexOf("?");
   return index !== -1 ? url.substring(0, index) : url;
-}
-
-function extensionFromContentType(contentType: string): string {
-  const normalized = contentType.split(";")[0].trim().toLowerCase();
-  const map: Record<string, string> = {
-    "image/jpeg": "jpg",
-    "image/jpg": "jpg",
-    "image/png": "png",
-    "image/webp": "webp",
-    "image/gif": "gif",
-    "image/heic": "heic",
-    "image/heif": "heif",
-  };
-  if (map[normalized]) return map[normalized];
-  const fromType = normalized.split("/")[1];
-  return fromType && fromType !== "*" ? fromType : "jpg";
 }
 
 // Existing Endpoints (unchanged)
@@ -156,11 +147,11 @@ app.post(
   }
 );
 
-app.get("/api/get-presign-url", async (req: Request, res: Response): Promise<void> => {
+app.get("/api/get-presign-url", authMiddleware, async (req: Request, res: Response): Promise<void> => {
   const fileType = req.query.fileType as string;
 
-  if (!fileType) {
-    res.status(400).json({ error: "fileType query parameter is required" });
+  if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(fileType ?? "")) {
+    res.status(400).json({ error: "fileType must be an image type" });
     return;
   }
 
@@ -195,13 +186,19 @@ app.post(
       return;
     }
 
-    const contentType =
-      (req.headers["content-type"]?.split(";")[0].trim() as string) ||
-      "image/jpeg";
-    const key = `${uuidv4()}.${extensionFromContentType(contentType)}`;
+    if (!uploadLimit.allow(clientIp(req))) {
+      res.status(429).json({ error: "Too many uploads. Please try again shortly." });
+      return;
+    }
+    const photo = sniffPhoto(body);
+    if (!photo) {
+      res.status(415).json({ error: "That file is not a supported image" });
+      return;
+    }
+    const key = `${uuidv4()}.${photo.ext}`;
 
     try {
-      await putObject(key, body, contentType);
+      await putObject(key, body, photo.contentType);
       res.json({ key, url: publicImageUrlForKey(key) });
     } catch (error) {
       console.error("Error uploading contribution image:", error);
@@ -214,14 +211,17 @@ process.on("unhandledRejection", (reason, promise) => {
   console.error("Unhandled Rejection:", reason);
 });
 
-app.delete("/api/delete-image", async (req, res) => {
+// Contributors are anonymous, so this only removes uploads not yet saved anywhere.
+app.delete("/api/delete-image", async (req, res): Promise<any> => {
   const { key } = req.query;
-  if (!key || typeof key !== "string") {
-    res.status(400).json({ error: "Missing or invalid key parameter" });
+  if (!isUploadKey(key)) {
+    return res.status(400).json({ error: "Missing or invalid key parameter" });
   }
   try {
-    await deleteObject(key as string);
-
+    if (await isKeyInUse(prisma, key)) {
+      return res.status(403).json({ error: "This image is in use and cannot be deleted" });
+    }
+    await deleteObject(key);
     res.status(200).json({ message: "Image deleted successfully" });
   } catch (error) {
     console.error("Error deleting image from R2:", error);
@@ -261,7 +261,11 @@ app.get(
 
 app.get(
   "/api/user-projects/:projectId",
-  async (req: Request, res: Response): Promise<any> => {
+  async (req: Request, res: Response, next: NextFunction): Promise<any> => {
+    // Signed-in owners are served by the fuller handler further down (with the
+    // deadline). This one is what contributors see through an invite link.
+    if (req.headers.authorization) return next();
+
     const { projectId } = req.params;
 
     if (!projectId || typeof projectId !== "string") {
@@ -313,10 +317,11 @@ app.post(
       return res.status(400).json({ error: "Missing image data" });
     }
 
-    const contentType =
-      (req.headers["content-type"]?.split(";")[0].trim() as string) ||
-      "image/jpeg";
-    const key = `${uuidv4()}.${extensionFromContentType(contentType)}`;
+    const photo = sniffPhoto(body);
+    if (!photo) {
+      return res.status(415).json({ error: "That file is not a supported image" });
+    }
+    const key = `${uuidv4()}.${photo.ext}`;
     const uploadUrl = publicImageUrlForKey(key);
 
     try {
@@ -328,11 +333,11 @@ app.post(
       if (!project) {
         return res.status(404).json({ error: "Project not found" });
       }
-      if (project.userId && req.userId && project.userId !== req.userId) {
+      if (project.userId !== req.userId) {
         return res.status(403).json({ error: "Not allowed to update this project" });
       }
 
-      await putObject(key, body, contentType);
+      await putObject(key, body, photo.contentType);
 
       const updatedProject = await prisma.loginUser.update({
         where: { id: projectId },
@@ -354,7 +359,7 @@ app.post(
 
 app.patch(
   "/api/users/:projectId/upload-image",
-  async (req: Request, res: Response): Promise<any> => {
+  ownerOnly, async (req: Request, res: Response): Promise<any> => {
     const { projectId } = req.params;
     const { imageKey, uploadUrl } = req.body;
     if (!imageKey || !uploadUrl) {
@@ -556,7 +561,7 @@ app.post(
   }
 );
 
-app.get("/contributions/count/:projectId", async (req, res) => {
+app.get("/contributions/count/:projectId", ownerOnly, async (req: Request, res: Response) => {
   const { projectId } = req.params;
 
   try {
@@ -572,7 +577,7 @@ app.get("/contributions/count/:projectId", async (req, res) => {
 
 app.get(
   "/api/deadline/:projectId",
-  async (req: Request, res: Response): Promise<any> => {
+  ownerOnly, async (req: Request, res: Response): Promise<any> => {
     const { projectId } = req.params;
 
     if (!projectId || typeof projectId !== "string") {
@@ -613,7 +618,7 @@ app.get(
 
 app.get(
   "/api/lastcontribution/:projectId",
-  async (req: Request, res: Response): Promise<any> => {
+  ownerOnly, async (req: Request, res: Response): Promise<any> => {
     const { projectId } = req.params;
 
     if (!projectId || typeof projectId !== "string") {
@@ -660,6 +665,9 @@ app.post(
     if (!userId) {
       return res.status(401).json({ message: "Unauthorized" });
     }
+    if (!(await ownsProject(prisma, projectId, userId))) {
+      return res.status(404).json({ message: "Project not found or unauthorized" });
+    }
     try {
       const feedback = await prisma.feedback.create({
         data: {
@@ -680,7 +688,7 @@ app.post(
 
 app.get(
   "/api/project-status/:projectId",
-  async (req: Request, res: Response): Promise<any> => {
+  ownerOnly, async (req: Request, res: Response): Promise<any> => {
     const { projectId } = req.params;
 
     if (!projectId || typeof projectId !== "string") {
@@ -704,7 +712,7 @@ app.get(
 
 app.get(
   "/api/orders/:projectId",
-  async (req: Request, res: Response): Promise<any> => {
+  ownerOnly, async (req: Request, res: Response): Promise<any> => {
     const { projectId } = req.params;
     if (!projectId || typeof projectId !== "string") {
       return res.status(400).json({ message: "Invalid projectId" });
@@ -739,7 +747,7 @@ app.get(
 
 app.get(
   "/api/contributions/:projectId",
-  async (req: Request, res: Response): Promise<any> => {
+  ownerOnly, async (req: Request, res: Response): Promise<any> => {
     const { projectId } = req.params;
 
     if (!projectId || typeof projectId !== "string") {
@@ -847,7 +855,7 @@ app.post(
 );
 app.get(
   "/api/layouts/:projectId",
-  async (req: Request, res: Response): Promise<void> => {
+  ownerOnly, async (req: Request, res: Response): Promise<void> => {
     const { projectId } = req.params;
 
     if (!projectId || typeof projectId !== "string") {
@@ -889,7 +897,7 @@ app.get(
 // Updated /api/preview/:projectId to return JSON
 app.get(
   "/api/preview/:projectId",
-  async (req: Request, res: Response): Promise<any> => {
+  ownerOnly, async (req: Request, res: Response): Promise<any> => {
     const { projectId } = req.params;
     if (!projectId || typeof projectId !== "string") {
       return res
@@ -1004,7 +1012,7 @@ app.get(
 // Updated /api/pdf/:projectId
 app.get(
   "/api/pdf/:projectId",
-  async (req: Request, res: Response): Promise<any> => {
+  ownerOnly, async (req: Request, res: Response): Promise<any> => {
     const { projectId } = req.params;
     if (!projectId || typeof projectId !== "string") {
       return res
@@ -1013,6 +1021,18 @@ app.get(
     }
 
     try {
+      const payment = await prisma.payment.findFirst({
+        where: { project_id: projectId, userId: req.userId, verified: true },
+        select: { id: true },
+      });
+      if (!payment) {
+        return res.status(402).json({ message: "Payment is required to download this book" });
+      }
+      if (!process.env.DOCRAPTER_API_KEY) {
+        console.error("DOCRAPTER_API_KEY is not set");
+        return res.status(500).json({ error: "PDF generation is not configured" });
+      }
+
       const project = await prisma.loginUser.findUnique({
         where: { id: projectId },
         select: { projectName: true },
@@ -1157,8 +1177,7 @@ app.get(
           "Content-Type": "application/json",
         },
         json: {
-          user_credentials:
-            process.env.DOCRAPTER_API_KEY! || "3jOFcaZidoZMhyOjTQ_Y",
+          user_credentials: process.env.DOCRAPTER_API_KEY,
           doc: {
             document_content: html,
             type: "pdf",
@@ -1546,6 +1565,9 @@ app.patch(
           .status(400)
           .json({ error: "FillYourDetails record not found" });
       }
+      if (fillYourDetails.projectId !== contribution.projectId) {
+        return res.status(400).json({ error: "Details belong to another book" });
+      }
 
       // Update Contribution with fillYourDetailsId
       const updatedContribution = await prisma.contribution.update({
@@ -1646,6 +1668,13 @@ app.post(
           });
       }
 
+      if (amount !== BOOK_PRICE_PAISE) {
+        return res.status(400).json({ error: "Incorrect amount" });
+      }
+      if (!(await ownsProject(prisma, project_id, req.userId))) {
+        return res.status(404).json({ error: "Project not found or unauthorized" });
+      }
+
       // Create Razorpay order
       const order = await razorpay.orders.create({
         amount: amount, // Amount in paise (e.g., 10000 paise = ₹100)
@@ -1711,6 +1740,21 @@ app.post(
 
       const isSignatureValid = expectedSignature === razorpay_signature;
 
+      if (!(await ownsProject(prisma, project_id, req.userId))) {
+        return res.status(404).json({ success: false, error: "Project not found" });
+      }
+      const reused = await prisma.payment.findFirst({
+        where: {
+          orderId: razorpay_order_id,
+          verified: true,
+          NOT: { project_id, userId: req.userId },
+        },
+        select: { id: true },
+      });
+      if (reused) {
+        return res.status(400).json({ success: false, error: "Payment already used" });
+      }
+
       // Store payment details
       await prisma.payment.create({
         data: {
@@ -1760,14 +1804,14 @@ app.post(
   }
 );
 
-app.get("/api/order", async (req: Request, res: Response): Promise<any> => {
+app.get("/api/order", authMiddleware, async (req: Request, res: Response): Promise<any> => {
   const { order_id } = req.query;
   if (!order_id) {
     return res.status(400).json({ error: "Missing order_id" });
   }
   try {
     const order = await prisma.payment.findFirst({
-      where: { orderId: order_id as string },
+      where: { orderId: String(order_id), userId: req.userId },
       select: {
         orderId: true,
         paymentId: true,
@@ -1801,7 +1845,7 @@ app.get("/api/order", async (req: Request, res: Response): Promise<any> => {
 
 app.post(
   "/api/print/:projectId",
-  authMiddleware,
+  ownerOnly,
   async (req: Request, res: Response): Promise<any> => {
     const { projectId } = req.params;
     const { order_id } = req.body;
@@ -1820,11 +1864,19 @@ app.post(
     try {
       // Step 1: Fetch order details to get shipping_address
       const order = await prisma.payment.findFirst({
-        where: { orderId: order_id, project_id: projectId },
-        select: { shipping_address: true },
+        where: { orderId: order_id, project_id: projectId, userId: req.userId, verified: true },
+        select: { id: true, shipping_address: true },
       });
       if (!order) {
         return res.status(404).json({ error: "Order not found" });
+      }
+
+      // The success page calls this on every load: never print twice.
+      const existing = await prisma.printJob.findFirst({
+        where: { paymentId: order.id },
+      });
+      if (existing) {
+        return res.json({ success: true, print_job_id: existing.lulu_job_id });
       }
 
       const shipping_address = order.shipping_address
@@ -1847,6 +1899,7 @@ app.post(
         }/api/pdf/${projectId}`,
         {
           responseType: "arraybuffer",
+          headers: { Authorization: req.headers.authorization },
         }
       );
       // Step 4: Authenticate with Lulu API
@@ -1915,12 +1968,12 @@ app.post(
       // Step 7: Store print job in PrintJob model
       const printJob = await prisma.printJob.create({
         data: {
-          lulu_job_id: printJobResponse.data.id,
-          paymentId: order_id,
+          lulu_job_id: String(printJobResponse.data.id),
+          paymentId: order.id, // PrintJob links to Payment.id, not the Razorpay id
           projectId,
         },
       });
-      res.json({ success: true, print_job_id: printJobResponse.data.id });
+      res.json({ success: true, print_job_id: printJob.lulu_job_id });
     } catch (error) {
       console.error("Error creating print job:", error);
       res.status(500).json({ error: "Failed to create print job" });
@@ -1964,6 +2017,12 @@ app.post("/api/email/contribution", async (req: Request, res: Response): Promise
   if (!email || typeof email !== "string" || email.trim() === "" || 
       !projectName || typeof projectName !== "string" || projectName.trim() === "") {
     return res.status(400).json({ error: "Missing or invalid email or projectName" });
+  }
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) || email.length > 254 || projectName.length > 120) {
+    return res.status(400).json({ error: "Missing or invalid email or projectName" });
+  }
+  if (!emailLimit.allow(clientIp(req))) {
+    return res.status(429).json({ error: "Too many emails. Please try again later." });
   }
 
   try {
