@@ -1,0 +1,77 @@
+.space-viewer .pnlm-container {
+  background: #0d1320;
+  font-family: inherit;
+}
+.space-viewer .pnlm-load-box,
+.space-viewer .pnlm-about-msg {
+  display: none !important;
+}
+
+/* Pannellum positions this element with `transform`, so animate children only. */
+.space-pin {
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  outline: none;
+}
+.space-pin__dot {
+  position: absolute;
+  inset: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #9a4111;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.space-pin__dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  animation: space-pulse 2.4s ease-out infinite;
+}
+.space-pin:hover .space-pin__dot,
+.space-pin:focus-visible .space-pin__dot,
+.space-pin--active .space-pin__dot {
+  background: #9a4111;
+  color: #fff;
+  transform: scale(1.12);
+}
+.space-pin:focus-visible .space-pin__dot {
+  outline: 3px solid #fdba45;
+}
+.space-pin__label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(17, 28, 45, 0.88);
+  color: #fff;
+  font-size: 13px;
+  line-height: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.space-pin:hover .space-pin__label,
+.space-pin:focus-visible .space-pin__label {
+  opacity: 1;
+}
+
+@keyframes space-pulse {
+  0% { transform: scale(0.9); opacity: 1; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .space-pin__dot::after { animation: none; }
+}

@@ -47,6 +47,7 @@ model LoginUser {
   Order            Order[]
   Layouts          Layout[]
   PrintJob         PrintJob[]
+  memorySpaces     MemorySpace[]
 }
 
 model FillYourDetails {
@@ -173,4 +174,73 @@ model PrintJob {
   project     LoginUser @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+}
+
+// 360° Immersive Memory Spaces
+model MemorySpace {
+  id                String         @id @default(uuid())
+  userId            String
+  title             String
+  description       String?
+  projectId         String? // Optional link to an existing memory book
+  project           LoginUser?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  panoramaAssetId   String?
+  thumbnailAssetId  String?
+  initialYaw        Float          @default(0)
+  initialPitch      Float          @default(0)
+  shareToken        String?        @unique
+  sharePasswordHash String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  assets            SpaceAsset[]
+  hotspots          Hotspot[]
+  sessions          SpaceSession[]
+
+  @@index([userId])
+}
+
+model SpaceAsset {
+  id          String      @id @default(uuid())
+  spaceId     String
+  space       MemorySpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  kind        String // 'panorama', 'image', 'audio', 'video'
+  storageKey  String // Never sent to clients
+  contentType String
+  size        Int
+  width       Int?
+  height      Int?
+  createdAt   DateTime    @default(now())
+  hotspots    Hotspot[]
+
+  @@index([spaceId])
+}
+
+model Hotspot {
+  id        String      @id @default(uuid())
+  spaceId   String
+  space     MemorySpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  type      String // 'text', 'image', 'audio', 'video'
+  yaw       Float
+  pitch     Float
+  title     String
+  body      String? // Description, personal message or caption
+  assetId   String?
+  asset     SpaceAsset? @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([spaceId])
+}
+
+// Short-lived media access for owners and share visitors
+model SpaceSession {
+  id        String      @id // SHA-256 of the session token
+  spaceId   String
+  space     MemorySpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  isOwner   Boolean     @default(false)
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+
+  @@index([spaceId])
+  @@index([expiresAt])
 }

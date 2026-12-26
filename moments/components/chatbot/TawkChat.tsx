@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { usePathname } from "next/navigation";
 import TawkMessengerReact from "@tawk.to/tawk-messenger-react";
 
 const TawkChat = () => {
@@ -10,11 +11,14 @@ const TawkChat = () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const tawkMessengerRef = useRef<any>(null);
 
+  // Keep shared memory spaces immersive, and their private links away from third parties.
+  const isSharedSpace = usePathname()?.startsWith("/s/");
+
   const handleMinimize = () => {
     tawkMessengerRef.current?.minimize();
   };
 
-  if (!propertyId?.trim() || !widgetId?.trim()) {
+  if (isSharedSpace || !propertyId?.trim() || !widgetId?.trim()) {
     return null;
   }
 

@@ -1,0 +1,300 @@
+// End-to-end API tests: boots the real server against a disposable database.
+//   TEST_DATABASE_URL=postgresql://... npm test
+// The database is migrated and written to, so never point this at real data.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawn, execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import crypto from "node:crypto";
+
+const require = createRequire(import.meta.url);
+const jwt = require("jsonwebtoken");
+
+const DATABASE_URL = process.env.TEST_DATABASE_URL;
+if (!DATABASE_URL) throw new Error("Set TEST_DATABASE_URL to a disposable database");
+
+const PORT = 18000 + Math.floor(Math.random() * 1000);
+const BASE = `http://127.0.0.1:${PORT}`;
+const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+const tokenFor = (sub) => jwt.sign({ sub }, privateKey, { algorithm: "RS256", expiresIn: "1h" });
+const alice = tokenFor(`alice-${Date.now()}`);
+const mallory = tokenFor("mallory");
+
+const env = {
+  ...process.env,
+  PORT: String(PORT),
+  DATABASE_URL,
+  FRONTEND_URL: "http://localhost:3000",
+  CLERK_JWT_PUBLIC_KEY: publicKey.export({ type: "spki", format: "pem" }),
+  NODE_ENV: "test",
+  USE_LOCAL_FILE_STORAGE: "true",
+  R2_PUBLIC_URL: `${BASE}/uploads`,
+  RAZORPAY_KEY_ID: "test",
+  RAZORPAY_KEY_SECRET: "test",
+  RESEND_API_KEY: "re_test",
+};
+
+let server;
+let log = "";
+
+before(async () => {
+  execFileSync("npx", ["prisma", "migrate", "deploy"], { env, stdio: "pipe" });
+  server = spawn(process.execPath, ["-r", "ts-node/register", "src/index.ts"], { env });
+  server.stdout.on("data", (d) => (log += d));
+  server.stderr.on("data", (d) => (log += d));
+  for (let i = 0; i < 200; i++) {
+    try {
+      if ((await fetch(`${BASE}/api/health`)).ok) return;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`Server did not start:\n${log}`);
+});
+
+after(() => server?.kill());
+
+async function call(method, path, { token, json, body, headers = {} } = {}) {
+  const res = await fetch(BASE + path, {
+    method,
+    headers: {
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...(json && { "Content-Type": "application/json" }),
+      ...headers,
+    },
+    body: json ? JSON.stringify(json) : body,
+  });
+  const buffer = Buffer.from(await res.arrayBuffer());
+  let data = buffer;
+  if (res.headers.get("content-type")?.includes("json")) data = JSON.parse(buffer);
+  return { status: res.status, data, headers: res.headers };
+}
+
+const bytes = (...head) => Buffer.concat([Buffer.from(head), crypto.randomBytes(200)]);
+const JPEG = bytes(0xff, 0xd8, 0xff, 0xe0);
+const PNG = bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+const MP3 = bytes(0x49, 0x44, 0x33, 4, 0);
+const MP4 = bytes(0, 0, 0, 24, ...Buffer.from("ftypisom"));
+
+const upload = (spaceId, kind, body, token = alice) =>
+  call("POST", `/api/spaces/${spaceId}/assets?kind=${kind}&width=4096&height=2048`, {
+    token,
+    body,
+    headers: { "Content-Type": "application/octet-stream" },
+  });
+
+let projectId;
+
+test("existing memory book workflows still work", async () => {
+  const created = await call("POST", "/api/users", {
+    token: alice,
+    json: { projectName: "Gran 80th", bookName: "Gran", eventType: "Birthday" },
+  });
+  assert.equal(created.status, 201);
+  projectId = created.data.projectId;
+
+  const list = await call("GET", "/api/user-projects", { token: alice });
+  assert.equal(list.data.projects.length, 1);
+  assert.equal((await call("GET", `/api/user-projects/${projectId}`)).status, 200);
+  assert.equal((await call("GET", "/api/user-projects")).status, 401);
+
+  const cover = await call("POST", `/api/users/${projectId}/upload-cover`, {
+    token: alice,
+    body: JPEG,
+    headers: { "Content-Type": "image/jpeg" },
+  });
+  assert.equal(cover.status, 200);
+  assert.equal((await call("GET", `/uploads/${cover.data.key}`)).status, 200);
+  await call("DELETE", `/api/delete-image?key=${cover.data.key}`);
+
+  const contribution = await call("POST", "/api/save-contribution", {
+    json: {
+      projectId,
+      signature: "Love, Sam",
+      pages: [{ guid: crypto.randomUUID(), layoutId: 1, images: [], message: "Hi", components: [] }],
+    },
+  });
+  assert.equal(contribution.status, 200);
+  assert.equal((await call("GET", `/api/contributions/${projectId}`)).data.totalContributions, 1);
+  assert.equal((await call("GET", `/api/preview/${projectId}`)).status, 200);
+
+  const layouts = await call("POST", "/api/layouts", {
+    token: alice,
+    json: { projectId, layouts: [{ pageType: "front_cover", isPreview: true, config: {} }] },
+  });
+  assert.equal(layouts.status, 201);
+
+  const deadline = await call("PATCH", `/api/user-projects/${projectId}`, {
+    token: alice,
+    json: { deadlineDate: new Date(Date.now() + 864e5 * 30).toISOString() },
+  });
+  assert.equal(deadline.status, 200);
+});
+
+test("malformed JSON on existing endpoints is still a 400", async () => {
+  const res = await call("POST", "/api/save-contribution", {
+    body: "{nope",
+    headers: { "Content-Type": "application/json" },
+  });
+  assert.equal(res.status, 400);
+});
+
+test("360° space: create, fill, share, revoke, delete", async () => {
+  assert.equal((await call("GET", "/api/spaces")).status, 401);
+  assert.equal(
+    (await call("POST", "/api/spaces", { token: mallory, json: { title: "x", projectId } })).status,
+    400,
+    "cannot link someone else's book"
+  );
+
+  const created = await call("POST", "/api/spaces", {
+    token: alice,
+    json: { title: "Gran's kitchen", description: "Sundays", projectId },
+  });
+  assert.equal(created.status, 201);
+  const id = created.data.id;
+
+  // Ownership
+  for (const [method, path] of [
+    ["GET", `/api/spaces/${id}`],
+    ["PATCH", `/api/spaces/${id}`],
+    ["DELETE", `/api/spaces/${id}`],
+    ["PUT", `/api/spaces/${id}/share`],
+    ["POST", `/api/spaces/${id}/hotspots`],
+  ]) {
+    assert.equal((await call(method, path, { token: mallory })).status, 404, `${method} ${path}`);
+  }
+  assert.equal((await upload(id, "image", JPEG, mallory)).status, 404);
+
+  // Uploads are validated by content, not by declared type
+  assert.equal((await upload(id, "image", Buffer.from("<svg onload=alert(1)>"))).status, 415);
+  assert.equal((await upload(id, "panorama", MP4)).status, 415);
+  assert.equal((await upload(id, "nope", JPEG)).status, 400);
+  assert.equal((await upload(id, "image", Buffer.alloc(11 * 1024 * 1024, 0xff))).status, 413);
+
+  const assets = {};
+  for (const [kind, body] of [["panorama", JPEG], ["image", PNG], ["audio", MP3], ["video", MP4]]) {
+    const res = await upload(id, kind, body);
+    assert.equal(res.status, 201, kind);
+    assets[kind] = res.data.assetId;
+  }
+
+  const patched = await call("PATCH", `/api/spaces/${id}`, {
+    token: alice,
+    json: { panoramaAssetId: assets.panorama, initialYaw: 45, initialPitch: -10 },
+  });
+  assert.equal(patched.status, 200);
+  assert.deepEqual(patched.data.space.panorama, { id: assets.panorama, width: 4096, height: 2048 });
+
+  const spots = {};
+  for (const type of ["text", "image", "audio", "video"]) {
+    const res = await call("POST", `/api/spaces/${id}/hotspots`, {
+      token: alice,
+      json: { type, yaw: 12.5, pitch: -3, title: type, body: "note", assetId: assets[type] },
+    });
+    assert.equal(res.status, 201, type);
+    spots[type] = res.data.hotspot.id;
+  }
+  const bad = async (json) =>
+    (await call("POST", `/api/spaces/${id}/hotspots`, { token: alice, json })).status;
+  assert.equal(await bad({ type: "text", yaw: 999, pitch: 0, title: "t" }), 400);
+  assert.equal(await bad({ type: "image", yaw: 0, pitch: 0, title: "t", assetId: assets.audio }), 400);
+
+  const moved = await call("PATCH", `/api/spaces/${id}/hotspots/${spots.text}`, {
+    token: alice,
+    json: { yaw: -90, pitch: 20, title: "Moved" },
+  });
+  assert.equal(moved.data.hotspot.yaw, -90);
+
+  const loaded = await call("GET", `/api/spaces/${id}`, { token: alice });
+  assert.equal(loaded.data.space.hotspots.length, 4);
+  assert.ok(!JSON.stringify(loaded.data).includes("spaces/"), "no storage keys");
+  const owner = loaded.data.mediaToken;
+
+  // Media access
+  const media = (asset, s, headers) => call("GET", `/api/media/${asset}?s=${s}`, { headers });
+  assert.equal((await media(assets.panorama, "")).status, 401);
+  assert.equal((await media(assets.panorama, "forged")).status, 401);
+  const full = await media(assets.video, owner);
+  assert.equal(full.status, 200);
+  assert.equal(full.headers.get("content-type"), "video/mp4");
+  assert.ok(full.data.equals(MP4));
+  const part = await media(assets.video, owner, { Range: "bytes=4-11" });
+  assert.equal(part.status, 206);
+  assert.equal(part.data.toString(), "ftypisom");
+  assert.equal(part.headers.get("content-range"), `bytes 4-11/${MP4.length}`);
+  assert.equal((await media(assets.video, owner, { Range: "bytes=9999-" })).status, 416);
+
+  // Private until shared
+  assert.equal((await call("GET", "/api/shared/anything")).status, 404);
+
+  // Password protected link
+  const share = (json) => call("PUT", `/api/spaces/${id}/share`, { token: alice, json });
+  assert.equal((await share({ password: "123" })).status, 400);
+  const shared = await share({ password: "sunday-roast" });
+  assert.equal(shared.data.share.hasPassword, true);
+  const link = shared.data.share.token;
+
+  const meta = await call("GET", `/api/shared/${link}`);
+  assert.deepEqual(meta.data, { passwordRequired: true });
+  const access = (password) =>
+    call("POST", `/api/shared/${link}/access`, {
+      json: { password },
+      headers: { "X-Forwarded-For": "10.0.0.1" },
+    });
+  assert.equal((await access("wrong")).status, 401);
+  const opened = await access("sunday-roast");
+  assert.equal(opened.status, 200);
+  assert.equal(opened.data.space.hotspots.length, 4);
+  assert.equal(opened.data.space.share, undefined);
+  assert.equal(opened.data.space.projectId, undefined);
+  const visitor = opened.data.session;
+  assert.equal((await media(assets.image, visitor)).status, 200);
+  assert.equal((await call("GET", `/api/shared/${link}`, { token: visitor })).data.space.id, id);
+
+  // A visitor session is not an owner credential, and is bound to one space
+  assert.equal((await call("GET", `/api/spaces/${id}`, { token: visitor })).status, 403);
+  const other = (await call("POST", "/api/spaces", { token: alice, json: { title: "Other" } })).data.id;
+  const otherAsset = (await upload(other, "panorama", JPEG)).data.assetId;
+  assert.equal((await media(otherAsset, visitor)).status, 404);
+
+  // Unused uploads are not visible to visitors
+  const orphan = (await upload(id, "image", JPEG)).data.assetId;
+  assert.equal((await media(orphan, visitor)).status, 404);
+
+  // Changing the password signs visitors out
+  await share({ password: "new-password" });
+  assert.equal((await media(assets.image, visitor)).status, 401);
+
+  // Guessing is rate limited
+  let status;
+  for (let i = 0; i < 10; i++) status = (await access(`guess-${i}`)).status;
+  assert.equal(status, 429);
+
+  // No password, then revoke
+  const open = await share({ password: null });
+  assert.equal(open.data.share.token, link);
+  const guest = (await call("POST", `/api/shared/${link}/access`, { json: {} })).data.session;
+  assert.ok(guest);
+  assert.equal((await call("DELETE", `/api/spaces/${id}/share`, { token: alice })).status, 204);
+  assert.equal((await call("GET", `/api/shared/${link}`, { token: guest })).status, 404);
+  assert.equal((await media(assets.panorama, guest)).status, 401);
+  assert.equal((await media(assets.panorama, owner)).status, 200, "owner unaffected");
+
+  // Deleting a hotspot removes its file
+  assert.equal(
+    (await call("DELETE", `/api/spaces/${id}/hotspots/${spots.audio}`, { token: alice })).status,
+    204
+  );
+  assert.equal((await media(assets.audio, owner)).status, 404);
+
+  // Deleting the linked memory book keeps the space
+  assert.equal((await call("DELETE", `/api/user-projects/${projectId}`, { token: alice })).status, 204);
+  const kept = await call("GET", `/api/spaces/${id}`, { token: alice });
+  assert.equal(kept.status, 200);
+  assert.equal(kept.data.space.projectId, null);
+
+  for (const spaceId of [id, other]) {
+    assert.equal((await call("DELETE", `/api/spaces/${spaceId}`, { token: alice })).status, 204);
+  }
+  assert.equal((await media(assets.panorama, owner)).status, 401);
+});

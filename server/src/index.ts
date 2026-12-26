@@ -22,6 +22,7 @@ import crypto from "crypto";
 import { generateBookHtml } from "./services/generateBookHtml";
 import { Resend } from "resend";
 import { EmailTemplate } from "./utils/template/emailTemplate";
+import { createSpacesRouter } from "./routes/spaces";
 import {
   deleteObject,
   ensureUploadDir,
@@ -1982,6 +1983,9 @@ app.post("/api/email/contribution", async (req: Request, res: Response): Promise
   }
 });
 
+
+// 360° Immersive Memory Spaces
+app.use(createSpacesRouter(prisma));
 
 // Health check endpoint
 app.get("/api/health", (req: Request, res: Response) => {
