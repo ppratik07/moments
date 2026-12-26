@@ -161,3 +161,9 @@ Upload a 360° (equirectangular) panorama at `/spaces`, place text, photo, audio
 - **Private media (recommended in production):** set `R2_PRIVATE_BUCKET_NAME` to an R2 bucket with public access turned off. Without it, space files are stored in `R2_BUCKET_NAME` under unguessable keys that the API never discloses.
 - **Local development:** files are stored in `server/private-uploads/`.
 - **Tests:** `TEST_DATABASE_URL=postgresql://... npm test` in `server/`, using a disposable database only.
+
+## Server settings used by access control
+
+- `DOCRAPTER_API_KEY` (required for PDF download; there is no built-in fallback)
+- `BOOK_PRICE_PAISE` (optional, default `9900`; must match the amount the frontend requests)
+- `POSTGRES_PASSWORD` (required by `docker-compose.yml`; there is no default)
