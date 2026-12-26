@@ -47,3 +47,4 @@ logs
 .editorconfig
 .prettierrc
 .eslintrc*
+private-uploads

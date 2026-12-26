@@ -12,4 +12,4 @@ yarn-error.log
 coverage
 *.tsbuildinfo
 /server/dist
-/server/node_modules
+/server/node_modules/private-uploads

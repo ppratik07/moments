@@ -152,3 +152,12 @@ The project is organized into two main parts:
 ## 📄 License
 
 This project is licensed under the terms of the LICENSE file.
+
+## 360° Memory Spaces
+
+Upload a 360° (equirectangular) panorama at `/spaces`, place text, photo, audio and video memories inside it, and share it with an optional password.
+
+- **Database:** run `npm run db:migrate` in `server/` before deploying.
+- **Private media (recommended in production):** set `R2_PRIVATE_BUCKET_NAME` to an R2 bucket with public access turned off. Without it, space files are stored in `R2_BUCKET_NAME` under unguessable keys that the API never discloses.
+- **Local development:** files are stored in `server/private-uploads/`.
+- **Tests:** `TEST_DATABASE_URL=postgresql://... npm test` in `server/`, using a disposable database only.
