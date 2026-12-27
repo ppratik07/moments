@@ -1,33 +1,11 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
+import "./fonts.css";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "sonner";
 import { Toaster as Sonner } from "sonner";
 import TawkChat from "@/components/chatbot/TawkChat";
 import { SpeedInsights } from "@vercel/speed-insights/next"
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const newsreader = Newsreader({
-  variable: "--font-stitch-display",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-stitch-body",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://yourdomain.com'),
@@ -121,7 +99,7 @@ export default function RootLayout({
     <ClerkProvider>
       <html lang="en">
         <body
-          className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${plusJakarta.variable} antialiased`}
+          className="antialiased"
         >
           <Toaster />
           <Sonner />
