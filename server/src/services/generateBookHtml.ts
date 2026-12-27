@@ -61,7 +61,7 @@ function arrangedPage(arrangement: Arrangement, photos: any[], message: string):
   const { text } = arrangement;
   const words = text
     ? `<div style="${box(text)} display: flex; flex-direction: column; justify-content: ${text.middle ? 'center' : 'flex-start'}; overflow: hidden;">
-        <p class="arranged-text" style="font-size: ${text.size}px; line-height: ${LINE_HEIGHT}; text-align: ${text.align};">${esc(message)}</p>
+        <p class="arranged-text" style="font-size: ${text.size}px; line-height: ${LINE_HEIGHT}; text-align: ${text.align};${text.bold ? ' font-weight: bold; color: #333;' : ''}">${esc(message)}</p>
       </div>`
     : '';
   return `<div class="arranged" style="position: relative; width: ${PAGE_WIDTH}px; height: ${PAGE_HEIGHT}px; flex-shrink: 0;">${images.join('')}${words}</div>`;

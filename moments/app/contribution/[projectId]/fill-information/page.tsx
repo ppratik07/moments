@@ -199,7 +199,7 @@ export default function YourInformationPage() {
               >
                 <SelectValue placeholder="Select relationship" />
               </SelectTrigger>
-              <SelectContent className="border-[var(--color-outline-variant)] bg-[var(--color-surface-container-lowest)]">
+              <SelectContent className="stitch-landing border-[var(--color-outline-variant)] bg-[var(--color-surface-container-lowest)]">
                 <SelectItem value="Friend">Friend</SelectItem>
                 <SelectItem value="Family">Family</SelectItem>
                 <SelectItem value="Coworker">Coworker</SelectItem>
@@ -268,7 +268,7 @@ export default function YourInformationPage() {
       </div>
 
       <Dialog open={showLearnMore} onOpenChange={setShowLearnMore}>
-        <DialogContent className="max-w-md border-[var(--color-outline-variant)] bg-[var(--color-surface-container-lowest)]">
+        <DialogContent className="stitch-landing max-w-md border-[var(--color-outline-variant)] bg-[var(--color-surface-container-lowest)]">
           <DialogHeader>
             <DialogTitle className="font-serif text-[var(--color-on-surface)]">
               Online book exclusion
@@ -297,7 +297,7 @@ export default function YourInformationPage() {
           }
         }}
       >
-        <DialogContent className="max-w-md border-[var(--color-outline-variant)] bg-[var(--color-surface-container-lowest)]">
+        <DialogContent className="stitch-landing max-w-md border-[var(--color-outline-variant)] bg-[var(--color-surface-container-lowest)]">
           <DialogHeader>
             <DialogTitle className="font-serif text-[var(--color-on-surface)]">
               Thank you!

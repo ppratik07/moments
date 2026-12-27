@@ -5,7 +5,7 @@ type Box = { x: number; y: number; w: number; h: number };
 /** Where things go on a page. Worked out by the server, which draws the PDF from the same boxes. */
 export type Arrangement = {
   photos: (Box & { fit: 'cover' | 'contain' })[];
-  text: (Box & { size: number; align: 'left' | 'center'; middle?: boolean }) | null;
+  text: (Box & { size: number; align: 'left' | 'center'; middle?: boolean; bold?: boolean }) | null;
 };
 
 export const LAYOUT_NAMES = {

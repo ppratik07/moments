@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-require("ts-node/register");
+require("ts-node").register({ transpileOnly: true });
 const { generateBookHtml } = require("../src/services/generateBookHtml.ts");
 
 const { layoutsFor } = require("../src/services/bookLayouts.ts");
@@ -129,4 +129,39 @@ test("captions print under the photos and headings above them", () => {
 
 test("a page with only a caption or heading is kept", () => {
   for (const type of ["caption", "heading"]) assert.ok(htmlOf([{ type, value: "Just words" }]).includes("Just words"));
+});
+
+test("the book follows the layout each contributor picked", () => {
+  const { availableLayouts } = require("../../moments/components/contribute/availableLayouts.ts");
+  const { contributorLayout, PAGE_WIDTH, PAGE_HEIGHT } = require("../src/services/bookLayouts.ts");
+  const at = ({ position, size }) => ({
+    x: position.x_coordinate ?? position.x_position, y: position.y_coordinate ?? position.y_position, w: size.width, h: size.height,
+  });
+  const relation = (a, b) => [a.x + a.w <= b.x, b.x + b.w <= a.x, a.y + a.h <= b.y, b.y + b.h <= a.y].map((v, i) => v && i).filter((v) => v !== false);
+  for (const { name, components } of availableLayouts) {
+    const photos = components.filter((c) => c.type === "photo");
+    const texts = components.filter((c) => c.type !== "photo");
+    if (!photos.length) continue;
+    for (const message of texts.length ? ["Hi", "Word ".repeat(101), "W".repeat(507)] : [""]) {
+      const headingOnly = texts[0]?.type === "heading";
+      const layout = contributorLayout({ photos, texts, message, headingOnly });
+      assert.ok(layout, name);
+      const drawn = [...layout.photos, ...(layout.text ? [layout.text] : [])];
+      const wanted = [...photos, ...texts].map(at);
+      for (const [i, a] of drawn.entries()) {
+        assert.ok(a.x >= -0.01 && a.y >= 0 && a.x + a.w <= PAGE_WIDTH + 0.01 && a.y + a.h <= PAGE_HEIGHT + 0.01, name);
+        for (let j = i + 1; j < drawn.length; j++) {
+          const near = { ...drawn[j], x: drawn[j].x + 0.01, y: drawn[j].y + 0.01, w: drawn[j].w - 0.02, h: drawn[j].h - 0.02 };
+          for (const side of relation(wanted[i], wanted[j])) {
+            // Full-width words keep only their place above or below the photos.
+            if (side < 2 && layout.text && j === drawn.length - 1 && layout.text.w === PAGE_WIDTH) continue;
+            assert.ok(relation(a, near).includes(side), `${name}: ${i} and ${j}`);
+          }
+        }
+      }
+    }
+  }
+  const photos = [placed(50, 300), placed(100, 300)];
+  assert.equal(contributorLayout({ photos, texts: [], message: "" }), null, "overlapping photos are stacked instead");
+  assert.equal(contributorLayout({ photos: [{ size: { width: 9, height: 9 } }], texts: [], message: "" }), null, "no saved place");
 });

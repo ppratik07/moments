@@ -47,6 +47,7 @@ export function ArrangedPage({ arrangement, photos, message }: Props) {
               fontSize: `${(text.size / WIDTH) * 100}cqw`,
               lineHeight: 1.5,
               textAlign: text.align,
+              ...(text.bold && { fontWeight: 'bold', color: '#333' }),
             }}
           >
             {message}
