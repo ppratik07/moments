@@ -135,7 +135,9 @@ function photoSlotIndexForComponent(
 function applyPhotoToPage(
   page: ExtendedPage,
   componentIndex: number,
-  imageUrl: string | null
+  imageUrl: string | null,
+  /** The untouched photo, if imageUrl is an enhanced copy of it. */
+  originalUrl = imageUrl
 ): ExtendedPage {
   const components = page.components ?? [];
   const photoSlot = photoSlotIndexForComponent(components, componentIndex);
@@ -145,7 +147,7 @@ function applyPhotoToPage(
           ...comp,
           image_url: imageUrl ?? "",
           original: {
-            url: imageUrl ?? "",
+            url: originalUrl ?? "",
             cropping_info: {
               x_position: 0,
               y_position: 0,
@@ -369,6 +371,25 @@ export default function ContributionPage() {
     }
   };
 
+  /** Tidies up a copy that is no longer shown. Not worth an error if it fails. */
+  const discardUpload = (url: string) => {
+    axios
+      .delete(`${HTTP_BACKEND}/api/delete-image`, { params: { key: extractKeyFromImageUrl(url) } })
+      .catch((err) => console.warn("Could not delete an unused photo:", err));
+  };
+
+  const handleEnhanced = (pageIndex: number, componentIndex: number, imageUrl: string) => {
+    const component = pages[pageIndex].components?.[componentIndex];
+    const previous = component?.image_url;
+    const original = component?.original?.url || previous || imageUrl;
+    setPages((prev) =>
+      prev.map((page, index) =>
+        index === pageIndex ? applyPhotoToPage(page, componentIndex, imageUrl, original) : page
+      )
+    );
+    if (previous && previous !== original && previous !== imageUrl) discardUpload(previous);
+  };
+
   const handleRemoveImage = async (pageIndex: number, componentIndex: number) => {
     try {
       const components = pages[pageIndex].components ?? [];
@@ -392,6 +413,8 @@ export default function ContributionPage() {
       if (response.status !== 200) {
         throw new Error(`Failed to delete image: ${response.statusText}`);
       }
+      const original = comp?.original?.url;
+      if (original && original !== imageUrl) discardUpload(original);
 
       setPages((prev) => {
         const newPages = [...prev];
@@ -575,12 +598,17 @@ export default function ContributionPage() {
             </h2>
             <ol className="text-gray-700 text-xs sm:text-sm md:text-base list-decimal list-inside mb-4 sm:mb-6">
               <li>
-                Click <strong>Add Text</strong> to add a memory you have of
-                John.
+                Click <strong>Add text</strong> to share a favorite memory or a
+                message.
               </li>
               <li>
-                Click <strong>Add a Photo</strong> to add a photo of you and
-                John.
+                Click <strong>Add a photo</strong> to add a picture. If the page
+                has no space for one, choose <strong>View other layouts</strong>{" "}
+                first.
+              </li>
+              <li>
+                Click a photo and choose <strong>Enhance</strong> to fix its
+                light, tidy its background or restore an old print.
               </li>
             </ol>
 
@@ -648,6 +676,7 @@ export default function ContributionPage() {
                 availableLayouts={availableLayouts}
                 handleFileUpload={handleFileUpload}
                 handleRemoveImage={handleRemoveImage}
+                handleEnhanced={handleEnhanced}
                 uploading={uploading}
                 error={error}
               />

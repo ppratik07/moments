@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-vision.mjs",
     "dev": "next dev --turbopack",
+    "prebuild": "node scripts/copy-vision.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
@@ -12,6 +14,7 @@
     "@clerk/nextjs": "^6.18.0",
     "@headlessui/react": "^2.2.2",
     "@hello-pangea/dnd": "^18.0.1",
+    "@mediapipe/tasks-vision": "0.10.32",
     "@radix-ui/react-checkbox": "^1.2.2",
     "@radix-ui/react-dialog": "^1.1.10",
     "@radix-ui/react-label": "^2.1.3",

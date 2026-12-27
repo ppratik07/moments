@@ -43,3 +43,6 @@ next-env.d.ts
 
 # clerk configuration (can include secrets)
 /.clerk/
+
+# copied from node_modules by scripts/copy-vision.mjs
+/public/vision/wasm/
