@@ -11,14 +11,14 @@ const TawkChat = () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const tawkMessengerRef = useRef<any>(null);
 
-  // Keep shared memory spaces immersive, and their private links away from third parties.
-  const isSharedSpace = usePathname()?.startsWith("/s/");
+  // Keep shared spaces and photo booths immersive, and their private links away from third parties.
+  const isPrivateLink = /^\/(s|booth)\//.test(usePathname() ?? "");
 
   const handleMinimize = () => {
     tawkMessengerRef.current?.minimize();
   };
 
-  if (isSharedSpace || !propertyId?.trim() || !widgetId?.trim()) {
+  if (isPrivateLink || !propertyId?.trim() || !widgetId?.trim()) {
     return null;
   }
 

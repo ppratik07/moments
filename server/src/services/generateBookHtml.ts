@@ -115,20 +115,13 @@ export function generateBookHtml(data: {
 
   //console.log('Filtered Contributions:', JSON.stringify(filteredContributions, null, 2));
 
-  // Add contribution pages
-  let pageCount = 0; // Start after front cover
+  // Add contribution pages, one per sheet: each is laid out at full page height
   filteredContributions.forEach((contribution: any, contribIndex: number) => {
     contribution.pages.forEach((page: any, pageIndex: number) => {
       //console.log(`Processing page ${pageIndex} of contribution ${contribIndex}:`, page);
 
-      if (pageCount % 2 === 0) {
-        if (pageCount > 0) {
-          pageContent += '</div>';
-        }
-        pageContent += '<div class="page">';
-      }
-
       pageContent += `
+        <div class="page">
         <div class="contribution">
           <h2 class="contributor-name">Contributed By: ${esc(contribution.contributorName)}</h2>
       `;
@@ -269,15 +262,9 @@ export function generateBookHtml(data: {
         pageContent += `<p class="no-content">No content available</p>`;
       }
 
-      pageContent += '</div>';
-      pageCount++;
+      pageContent += '</div></div>';
     });
   });
-
-  // Close the last page div if it's open (odd number of pages)
-  if (pageCount % 2 !== 0) {
-    pageContent += '</div>';
-  }
 
   // Add "The End" page as a standalone page
   pageContent += `

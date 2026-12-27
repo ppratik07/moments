@@ -19,6 +19,7 @@ import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import LayoutEditorPage from "@/components/LayoutEditorPage";
+import { PhotoSorter, type NewPhotoPage } from "@/components/photos/PhotoSorter";
 import { availableLayouts } from "@/components/contribute/availableLayouts";
 import { layoutCategories } from "@/components/contribute/layoutCategories";
 import { RotatingLines } from "react-loader-spinner";
@@ -430,6 +431,27 @@ export default function ContributionPage() {
     });
   };
 
+  const addPhotoPages = (planned: NewPhotoPage[]) => {
+    const added = planned.map(({ layoutIndex, imageUrls }) => {
+      const urls = [...imageUrls];
+      const page = createEmptyContributionPage(layoutIndex);
+      return (page.components ?? []).reduce(
+        (filled, component, index) =>
+          component.type === "photo" && urls.length > 0
+            ? applyPhotoToPage(filled, index, urls.shift()!)
+            : filled,
+        page
+      );
+    });
+    // Replace the blank page everyone starts with, but nothing the person made.
+    const isUntouched =
+      pages.length === 1 &&
+      !pages[0].components?.some((component) => component.value || component.image_url);
+    const kept = isUntouched ? [] : pages;
+    setPages([...kept, ...added]);
+    setActivePage(kept.length);
+  };
+
   const getImageSlotCount = (layoutId: number): number => {
     const categoryIndex = Math.floor(layoutId / 10);
     const layoutIndex = layoutId % 10;
@@ -570,6 +592,12 @@ export default function ContributionPage() {
               </li>
             </ol>
 
+            <PhotoSorter
+              projectId={projectId}
+              layouts={availableLayouts}
+              onAddPages={addPhotoPages}
+            />
+
             <PageNavigation
               pages={pages}
               activePage={activePage}
@@ -580,6 +608,7 @@ export default function ContributionPage() {
 
             <div className="space-y-4 sm:space-y-6">
               <LayoutEditorPage
+                projectId={projectId}
                 //@ts-expect-error : Not sure of the types
                 pages={mappedPages}
                 //@ts-expect-error : Not sure of the types

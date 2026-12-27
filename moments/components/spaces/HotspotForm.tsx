@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ImageIcon, Mic, Type, Video } from 'lucide-react';
 import { api, uploadAsset, type Hotspot, type HotspotType } from '@/lib/spaces/api';
 import { studioFieldClassName, studioLabelClassName } from '@/components/dashboard/StudioAppHeader';
+import { WritingHelp } from '@/components/writing/WritingHelp';
 import { cn } from '@/lib/utils';
 import type { View } from './PanoramaViewer';
 
@@ -139,6 +140,14 @@ export function HotspotForm({ spaceId, hotspot, position, getToken, onSaved }: P
           placeholder={type === 'text' ? 'Do you remember…' : 'A few words about this moment'}
         />
       </label>
+      <WritingHelp
+        key={`writing-${type}`}
+        target={{ spaceId, getToken }}
+        value={body}
+        onChange={setBody}
+        maxLength={5000}
+        initialTask={type === 'text' ? 'note' : 'caption'}
+      />
 
       {error && (
         <p role="alert" className="font-body-sm rounded-lg bg-[var(--color-error-container)] px-3 py-2 text-[var(--color-on-error-container)]">

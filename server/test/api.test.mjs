@@ -476,3 +476,63 @@ test("contributor details and emails stay with their own book", async () => {
   await send({ contributionId });
   assert.equal((await send({ contributionId })).status, 429, "per recipient limit");
 });
+
+test("photo booth: open, take photos, moderate, close", async () => {
+  const book = await newBook("Mia & Leo");
+  const admin = `/api/projects/${book}/booth`;
+  for (const method of ["GET", "PUT", "DELETE"]) {
+    assert.equal((await call(method, admin)).status, 401);
+    assert.equal((await call(method, admin, { token: mallory })).status, 404);
+  }
+  assert.equal((await call("GET", admin, { token: alice })).data.token, null);
+
+  const { token } = (await call("PUT", admin, { token: alice })).data;
+  assert.ok(token.length >= 20);
+  // Opening twice keeps the printed QR code valid.
+  assert.equal((await call("PUT", admin, { token: alice })).data.token, token);
+
+  const snap = (fields, photo = JPEG, link = token) => {
+    const body = new FormData();
+    for (const [k, v] of Object.entries(fields)) body.set(k, v);
+    if (photo) body.set("photo", new Blob([photo], { type: "image/jpeg" }), "booth.jpg");
+    return call("POST", `/api/booth/${link}/photos`, { body });
+  };
+  assert.equal((await snap({ name: "Zoë", caption: "Så glad 🎉" })).status, 201);
+  assert.equal((await snap({ name: "Sam" })).status, 201);
+  assert.equal((await snap({ name: " " })).status, 400);
+  assert.equal((await snap({ name: "Sam", caption: "x".repeat(141) })).status, 400);
+  assert.equal((await snap({ name: "Sam" }, null)).status, 400);
+  assert.equal((await snap({ name: "Sam" }, Buffer.from("<svg onload=alert(1)>"))).status, 415);
+  assert.equal((await snap({ name: "Sam" }, Buffer.alloc(6 * 1024 * 1024))).status, 413);
+  assert.equal((await snap({ name: "Sam" }, JPEG, "nope")).status, 404);
+  assert.equal((await call("POST", `/api/booth/${token}/photos`, { json: { name: "Sam" } })).status, 400);
+
+  // An ordinary contribution is in the book, but never in the guests' gallery.
+  await call("POST", "/api/save-contribution", {
+    json: { projectId: book, signature: "Private note", pages: [] },
+  });
+  const gallery = (await call("GET", `/api/booth/${token}`)).data;
+  assert.equal(gallery.eventName, "Mia & Leo");
+  assert.deepEqual(gallery.photos.map((p) => p.name), ["Sam", "Zoë"]);
+  assert.equal(gallery.photos[1].caption, "Så glad 🎉");
+  assert.deepEqual(Object.keys(gallery.photos[0]).sort(), ["caption", "createdAt", "imageUrl", "name"]);
+  assert.ok(!JSON.stringify(gallery).includes(book));
+
+  const pages = (await call("GET", `/api/preview/${book}`, { token: alice })).data.pages;
+  assert.deepEqual(pages.map((p) => p.contributorName).sort(), ["Sam", "Zoë"]);
+
+  const { photos } = (await call("GET", admin, { token: alice })).data;
+  const files = photos.map((p) => new URL(p.imageUrl).pathname);
+  assert.equal((await call("GET", files[0])).status, 200);
+  assert.equal((await call("DELETE", `${admin}/photos/${photos[0].id}`, { token: mallory })).status, 404);
+  for (const photo of photos) {
+    assert.equal((await call("DELETE", `${admin}/photos/${photo.id}`, { token: alice })).status, 204);
+  }
+  assert.equal((await call("GET", files[0])).status, 404, "file is removed too");
+  assert.equal((await call("GET", `/api/contributions/${book}`, { token: alice })).data.totalContributions, 1);
+
+  assert.equal((await call("DELETE", admin, { token: alice })).status, 204);
+  assert.equal((await call("GET", `/api/booth/${token}`)).status, 404);
+  assert.equal((await snap({ name: "Sam" })).status, 404);
+  assert.notEqual((await call("PUT", admin, { token: alice })).data.token, token);
+});

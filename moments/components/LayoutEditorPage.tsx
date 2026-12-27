@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { ImagePlus, LayoutGrid, Plus, Trash2, Type, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { WritingHelp } from '@/components/writing/WritingHelp';
 import '@/app/stitch-landing.css';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -69,6 +70,7 @@ interface Page {
 }
 
 interface LayoutEditorProps {
+  projectId: string;
   pages: Page[];
   setPages: React.Dispatch<React.SetStateAction<Page[]>>;
   currentPageIndex: number;
@@ -136,6 +138,7 @@ function toCanvasPercent(
 }
 
 const LayoutEditorPage: React.FC<LayoutEditorProps> = ({
+  projectId,
   pages,
   setPages,
   currentPageIndex,
@@ -532,7 +535,7 @@ const LayoutEditorPage: React.FC<LayoutEditorProps> = ({
 
       {editMessageModalOpen && selectedComponent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-md rounded-2xl bg-[var(--color-surface-container-lowest)] p-6 shadow-2xl ring-1 ring-[var(--color-outline-variant)]/40">
+          <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-[var(--color-surface-container-lowest)] p-6 shadow-2xl ring-1 ring-[var(--color-outline-variant)]/40">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-serif text-lg font-semibold text-[var(--color-on-surface)]">Your message</h2>
               <button
@@ -556,6 +559,15 @@ const LayoutEditorPage: React.FC<LayoutEditorProps> = ({
                 {tempMessage.length}/507
               </div>
             </div>
+            {selectedComponent.type !== 'signature' && (
+              <WritingHelp
+                target={{ projectId }}
+                value={tempMessage}
+                onChange={setTempMessage}
+                maxLength={507}
+                initialTask={selectedComponent.type === 'paragraph' ? 'note' : 'caption'}
+              />
+            )}
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
