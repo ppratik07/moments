@@ -1,3 +1,23 @@
+// Everything below is written into HTML that the PDF service renders, and much
+// of it comes from anonymous contributors.
+const ENTITIES: Record<string, string> = {
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+};
+const esc = (value: unknown): string =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => ENTITIES[c]);
+
+/** Only web images; anything else (file:, data:, javascript:) is dropped. */
+const imageSrc = (url: unknown): string =>
+  typeof url === "string" && /^https?:\/\//i.test(url) ? esc(url) : "";
+
+/** A CSS value that cannot end the declaration, the rule or the <style> tag. */
+const css = (value: unknown, fallback: string): string =>
+  (typeof value === "string" || typeof value === "number") &&
+  /^[\w\s#%.,()-]+$/.test(String(value)) &&
+  !/url\s*\(/i.test(String(value))
+    ? String(value)
+    : fallback;
+
 export function generateBookHtml(data: {
   projectName: string;
   contributions: any[];
@@ -20,20 +40,19 @@ export function generateBookHtml(data: {
   if (frontCover) {
     pageContent += `
       <div class="front-cover-container">
-        <h1 class="front-cover-title">${frontCover.title}</h1>
+        <h1 class="front-cover-title">${esc(frontCover.title)}</h1>
         ${
-          frontCover.imageUrl
+          imageSrc(frontCover.imageUrl)
             ? `<img 
-                 src="${frontCover.imageUrl}" 
+                 src="${imageSrc(frontCover.imageUrl)}" 
                  alt="Front Cover" 
                  class="front-cover-image" 
-                 onerror="this.src='https://via.placeholder.com/300x200?text=Front+Cover+Image+Failed+to+Load'; console.error('Front cover image failed to load:', '${frontCover.imageUrl}')"
                >`
             : ''
         }
         ${
           frontCover.description
-            ? `<p class="front-cover-description">${frontCover.description}</p>`
+            ? `<p class="front-cover-description">${esc(frontCover.description)}</p>`
             : ''
         }
       </div>
@@ -111,7 +130,7 @@ export function generateBookHtml(data: {
 
       pageContent += `
         <div class="contribution">
-          <h2 class="contributor-name">Contributed By: ${contribution.contributorName}</h2>
+          <h2 class="contributor-name">Contributed By: ${esc(contribution.contributorName)}</h2>
       `;
 
       const photos = page.components.filter((comp: any) => comp.type === 'photo' && comp.imageUrl);
@@ -130,7 +149,7 @@ export function generateBookHtml(data: {
             ${paragraphs
               .map(
                 (paragraph: any) => `
-              <p class="paragraph">${paragraph.value}</p>
+              <p class="paragraph">${esc(paragraph.value)}</p>
             `
               )
               .join('')}
@@ -213,11 +232,10 @@ export function generateBookHtml(data: {
 
                       return `
                       <img 
-                        src="${photo.imageUrl || 'https://via.placeholder.com/300x200?text=Image+Not+Found'}" 
+                        src="${imageSrc(photo.imageUrl) || 'https://via.placeholder.com/300x200?text=Image+Not+Found'}" 
                         alt="Contribution photo" 
                         class="photo" 
                         style="${inlineStyles}"
-                        onerror="this.src='https://via.placeholder.com/300x200?text=Image+Failed+to+Load'; console.error('Image failed to load:', '${photo.imageUrl}')"
                       >
                     `;
                     })
@@ -232,13 +250,13 @@ export function generateBookHtml(data: {
                 const size = paragraph.size && typeof paragraph.size === 'object' ? paragraph.size : {};
                 const paraStyles = `
                   position: relative;
-                  width: ${size.width ? `${size.width}px` : '100%'};
+                  width: ${Number(size.width) > 0 ? `${Number(size.width)}px` : '100%'};
                   max-width: 448px;
                   margin-top: ${currentY}px;
                 `;
                 return `
                 <p class="paragraph" style="${paraStyles}">
-                  ${paragraph.value}
+                  ${esc(paragraph.value)}
                 </p>
               `;
               })
@@ -276,7 +294,7 @@ export function generateBookHtml(data: {
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>${projectName} - Book Preview</title>
+      <title>${esc(projectName)} - Book Preview</title>
       <style>
         body {
           font-family: Arial, sans-serif;
@@ -317,32 +335,32 @@ export function generateBookHtml(data: {
           box-sizing: border-box;
         }
         .front-cover-title {
-          font-size: ${frontCover?.titleStyle?.fontSize || '30pt'};
-          font-weight: ${frontCover?.titleStyle?.fontWeight || 'bold'};
-          margin-bottom: ${frontCover?.titleStyle?.marginBottom || '60px'};
-          margin-top: ${frontCover?.titleStyle?.marginTop || '40px'};
-          text-align: ${frontCover?.titleStyle?.textAlign || 'center'};
+          font-size: ${css(frontCover?.titleStyle?.fontSize, '30pt')};
+          font-weight: ${css(frontCover?.titleStyle?.fontWeight, 'bold')};
+          margin-bottom: ${css(frontCover?.titleStyle?.marginBottom, '60px')};
+          margin-top: ${css(frontCover?.titleStyle?.marginTop, '40px')};
+          text-align: ${css(frontCover?.titleStyle?.textAlign, 'center')};
           color: #000;
           word-break: break-word;
         }
         .front-cover-image {
-          width: ${frontCover?.imageStyle?.width ? `${frontCover.imageStyle.width}px` : '280px'};
-          height: ${frontCover?.imageStyle?.height ? `${frontCover.imageStyle.height}px` : '200px'};
-          object-fit: ${frontCover?.imageStyle?.objectFit || 'contain'};
-          box-shadow: ${frontCover?.imageStyle?.shadow || '0 4px 6px rgba(0, 0, 0, 0.1)'};
-          margin-bottom: ${frontCover?.imageStyle?.marginBottom || '60px'};
+          width: ${Number(frontCover?.imageStyle?.width) > 0 ? `${Number(frontCover?.imageStyle?.width)}px` : '280px'};
+          height: ${Number(frontCover?.imageStyle?.height) > 0 ? `${Number(frontCover?.imageStyle?.height)}px` : '200px'};
+          object-fit: ${css(frontCover?.imageStyle?.objectFit, 'contain')};
+          box-shadow: ${css(frontCover?.imageStyle?.shadow, '0 4px 6px rgba(0, 0, 0, 0.1)')};
+          margin-bottom: ${css(frontCover?.imageStyle?.marginBottom, '60px')};
           display: block;
           margin-left: auto;
           margin-right: auto;
         }
         .front-cover-description {
-          max-width: ${frontCover?.descriptionStyle?.maxWidth || '80%'};
-          color: ${frontCover?.descriptionStyle?.color || '#4b5563'};
-          font-size: ${frontCover?.descriptionStyle?.fontSize || '13pt'};
-          text-align: ${frontCover?.descriptionStyle?.textAlign || 'center'};
-          margin-top: ${frontCover?.descriptionStyle?.marginTop || '40px'};
-          font-style: ${frontCover?.descriptionStyle?.fontStyle || 'italic'};
-          line-height: ${frontCover?.descriptionStyle?.lineHeight || '1.5'};
+          max-width: ${css(frontCover?.descriptionStyle?.maxWidth, '80%')};
+          color: ${css(frontCover?.descriptionStyle?.color, '#4b5563')};
+          font-size: ${css(frontCover?.descriptionStyle?.fontSize, '13pt')};
+          text-align: ${css(frontCover?.descriptionStyle?.textAlign, 'center')};
+          margin-top: ${css(frontCover?.descriptionStyle?.marginTop, '40px')};
+          font-style: ${css(frontCover?.descriptionStyle?.fontStyle, 'italic')};
+          line-height: ${css(frontCover?.descriptionStyle?.lineHeight, '1.5')};
           word-break: break-word;
           margin-left: auto;
           margin-right: auto;

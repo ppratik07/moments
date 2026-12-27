@@ -32,7 +32,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "test": "node --test test/api.test.mjs"
+    "test": "node --test test/api.test.mjs test/book-html.test.mjs"
   },
   "keywords": [],
   "author": "",

@@ -39,4 +39,4 @@ EXPOSE 5000
 ENV NODE_ENV=production
 
 # Run migrations and start the server
-CMD npx prisma migrate dev && npm run start
+CMD npx prisma migrate deploy && npm run start
