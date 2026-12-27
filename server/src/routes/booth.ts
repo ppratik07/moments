@@ -20,7 +20,7 @@ import { clientIp, isKeyInUse, sniffPhoto } from "../utils/uploads";
 const MAX_PHOTOS = 1000;
 const GALLERY_SIZE = 100;
 const MAX_NAME = 60;
-// Longer captions are cut off under the photo in the PDF.
+// Keep in step with MAX_CAPTION in the booth editor.
 const MAX_CAPTION = 140;
 const PHOTO_SIZE = { width: 250, height: 250 };
 const CAPTION_SIZE = { width: 400, height: 80 };

@@ -498,17 +498,9 @@ export default function ContributionPage() {
     );
   }
 
-  const mapLayoutIdToLayout = (layoutId: number): Layout => {
-    const categoryIndex = Math.floor(layoutId / 10);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const layoutIndex = layoutId % 10;
-    //console.log('Layoutindex', layoutIndex);
-    const layoutPosition =
-      categoryIndex >= 0 && categoryIndex < availableLayouts.length
-        ? categoryIndex
-        : 0;
-    return availableLayouts[layoutPosition] || availableLayouts[0];
-  };
+  // page.layout is a position in availableLayouts, and so is the saved layoutId.
+  const mapLayoutIdToLayout = (layoutId: number): Layout =>
+    availableLayouts[layoutId] ?? availableLayouts[0];
 
   //@ts-expect-error : Not sure of the types
   const mappedPages: Page[] = pages.map((page, index) => ({
