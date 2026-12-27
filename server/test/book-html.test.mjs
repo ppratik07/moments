@@ -75,3 +75,18 @@ test("every contribution page gets its own sheet", () => {
     assert.equal(html.match(/<div\b/g).length, html.match(/<\/div>/g).length, "balanced markup");
   }
 });
+
+test("captions sit directly under the photos", () => {
+  const photo = { type: "photo", imageUrl: "https://x.test/a.jpg", size: { width: 250, height: 250 } };
+  const html = generateBookHtml({
+    projectName: "x",
+    frontCover: null,
+    contributions: [{
+      contributorName: "Sam",
+      pages: [{ components: [photo, photo, photo, { type: "paragraph", value: "Hi", size: { width: 400 } }] }],
+    }],
+  });
+  // Rows already take up their own height, so nothing is offset by it again.
+  assert.deepEqual([...html.matchAll(/^\s+top: (\d+)px;/gm)].map((m) => m[1]), ["0", "0", "0"]);
+  assert.match(html, /<p class="paragraph" style="[^"]*margin-top: 0;/);
+});

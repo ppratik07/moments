@@ -166,27 +166,15 @@ export function generateBookHtml(data: {
           )
         );
 
-        // Calculate the starting Y position for each row
-        let currentY = 0;
-        const rowPositions: number[] = [];
-        rowHeights.forEach((height, idx) => {
-          rowPositions.push(currentY);
-          currentY += height + 20; // Add 20px gap between rows
-        });
-
-        // Ensure total image container height fits within the page
-        const maxImageContainerHeight = 600; // Leave space for paragraphs and contributor name
-        if (currentY > maxImageContainerHeight) {
-          currentY = maxImageContainerHeight;
-        }
+        // Rows and paragraphs stack in normal flow; this is the room under the contributor name
+        const maxContentHeight = 700;
 
         pageContent += `
-          <div class="content-container relative w-full" style="max-height: ${maxImageContainerHeight}px; overflow: hidden;">
+          <div class="content-container relative w-full" style="max-height: ${maxContentHeight}px; overflow: hidden;">
             ${rows
               .map((row, rowIdx) => {
-                const rowY = rowPositions[rowIdx];
                 return `
-                <div class="image-row relative" style="height: ${rowHeights[rowIdx]}px;">
+                <div class="image-row relative" style="height: ${rowHeights[rowIdx]}px; flex-shrink: 0; margin-bottom: 20px;">
                   ${row
                     .map((photo: any, idx: number) => {
                       const size = photo.size && typeof photo.size === 'object' ? photo.size : { width: 250, height: 180 };
@@ -214,7 +202,7 @@ export function generateBookHtml(data: {
                       const inlineStyles = `
                         position: absolute;
                         left: ${clampedX}px;
-                        top: ${clampedY + rowY}px;
+                        top: ${clampedY}px;
                         width: ${finalWidth}px;
                         height: ${finalHeight}px;
                         z-index: ${rowIdx * 2 + idx + 1};
@@ -245,7 +233,7 @@ export function generateBookHtml(data: {
                   position: relative;
                   width: ${Number(size.width) > 0 ? `${Number(size.width)}px` : '100%'};
                   max-width: 448px;
-                  margin-top: ${currentY}px;
+                  margin-top: 0;
                 `;
                 return `
                 <p class="paragraph" style="${paraStyles}">
