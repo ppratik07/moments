@@ -1,0 +1,15 @@
+/*
+ * Fonts installed with the app. next/font/google downloads them on every build
+ * instead, and Google sometimes answers with links that Turbopack cannot read.
+ */
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+body {
+  --font-geist-sans: "Geist Variable", Arial, sans-serif;
+  --font-geist-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-stitch-display: "Newsreader Variable", "Times New Roman", serif;
+  --font-stitch-body: "Plus Jakarta Sans Variable", Arial, sans-serif;
+}

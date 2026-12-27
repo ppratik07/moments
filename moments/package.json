@@ -12,6 +12,10 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^6.18.0",
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/geist-mono": "^6.0.1",
+    "@fontsource-variable/newsreader": "^6.0.1",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "@headlessui/react": "^2.2.2",
     "@hello-pangea/dnd": "^18.0.1",
     "@mediapipe/tasks-vision": "0.10.32",
