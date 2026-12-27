@@ -16,6 +16,7 @@
     "jsonwebtoken": "^9.0.2",
     "razorpay": "^2.9.6",
     "resend": "^6.1.2",
+    "sharp": "^0.35.6",
     "stripe": "^18.1.0",
     "uuid": "^11.1.0"
   },
@@ -31,7 +32,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "test": "node --test test/api.test.mjs test/book-html.test.mjs test/writing.test.mjs test/photo-sort.test.mjs"
+    "test": "node --test test/api.test.mjs test/book-html.test.mjs test/writing.test.mjs test/photo-sort.test.mjs test/book-plan.test.mjs"
   },
   "keywords": [],
   "author": "",

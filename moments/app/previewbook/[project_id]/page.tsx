@@ -9,6 +9,8 @@ import { useAuth } from '@clerk/nextjs';
 import Sidebar from '@/components/dashboard/SideBar';
 import { Header } from '@/components/landing/Header';
 import { Button } from '@/components/ui/button';
+import { ArrangedPage } from '@/components/book/ArrangedPage';
+import { isBookText } from '@/lib/book/text';
 import { getImageUrl } from '@/helpers/getImageUrl';
 import { FlipBookRef, Layout, PageCoverProps, PageData, PageProps } from '@/types/previewbook.types';
 import axios from 'axios';
@@ -329,7 +331,21 @@ const PreviewBookPage = () => {
                   <PageCover layout={frontCover ?? undefined}>Memory Lane Book</PageCover>
                   {pages.map((page, index) => {
                     const photos = page.components.filter((comp) => comp.type === 'photo' && comp.imageUrl);
-                    const paragraphs = page.components.filter((comp) => comp.type === 'paragraph' && comp.value);
+                    const paragraphs = page.components.filter((comp) => isBookText(comp.type) && comp.value?.trim());
+                    const captions = photos.length > 0 ? paragraphs.filter((comp) => comp.type === 'caption') : [];
+
+                    if (page.arrangement) {
+                      return (
+                        <Page key={index} number={index + 1}>
+                          <h3 className="text-base sm:text-lg font-bold text-gray-800 mb-3 sm:mb-5 text-center">{page.contributorName}</h3>
+                          <ArrangedPage
+                            arrangement={page.arrangement}
+                            photos={photos.map((photo) => photo.imageUrl!)}
+                            message={page.message}
+                          />
+                        </Page>
+                      );
+                    }
 
                     if (photos.length === 0 && paragraphs.length > 0) {
                       return (
@@ -339,7 +355,7 @@ const PreviewBookPage = () => {
                             {paragraphs.map((para, pidx) => (
                               <p
                                 key={pidx}
-                                className="text-sm sm:text-base leading-relaxed text-gray-600 mb-3 sm:mb-5 text-center max-w-xs sm:max-w-lg"
+                                className={`${para.type === 'heading' ? 'text-lg sm:text-2xl font-bold text-gray-800' : 'text-sm sm:text-base text-gray-600'} leading-relaxed mb-3 sm:mb-5 text-center max-w-xs sm:max-w-lg break-words`}
                                 style={para.styles || {}}
                               >
                                 {para.value}
@@ -399,6 +415,16 @@ const PreviewBookPage = () => {
                                 ...component.styles,
                               };
 
+                              if (component.type === 'heading' && component.value?.trim()) {
+                                return (
+                                  <p
+                                    key={idx}
+                                    className="w-full text-lg sm:text-2xl font-bold text-gray-800 text-center break-words"
+                                  >
+                                    {component.value}
+                                  </p>
+                                );
+                              }
                               if (component.type === 'paragraph' && component.value) {
                                 return (
                                   <p
@@ -441,6 +467,14 @@ const PreviewBookPage = () => {
                                 return null;
                               })}
                             </div>
+                            {captions.map((caption, idx) => (
+                              <p
+                                key={idx}
+                                className="w-full max-w-xs sm:max-w-lg text-sm sm:text-base leading-relaxed text-gray-600 text-center break-words"
+                              >
+                                {caption.value}
+                              </p>
+                            ))}
                           </div>
                           {page.components.length === 0 && (
                             <p className="text-center text-gray-400 text-sm sm:text-base">No content available</p>

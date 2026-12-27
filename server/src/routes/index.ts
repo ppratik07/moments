@@ -10,6 +10,7 @@ import { createEmailRouter } from "./email";
 import { createFeedbackRouter } from "./feedback";
 import { createLayoutsRouter } from "./layouts";
 import { createBookRouter } from "./book";
+import { createBookPlanRouter } from "./bookPlan";
 import { createPaymentsRouter } from "./payments";
 import { createPrintingRouter } from "./printing";
 import { createSpacesRouter } from "./spaces";
@@ -30,6 +31,7 @@ export function createApiRouter(prisma: PrismaClient): Router {
   router.use(createFeedbackRouter(prisma));
   router.use(createLayoutsRouter(prisma));
   router.use(createBookRouter(prisma));
+  router.use(createBookPlanRouter(prisma));
   router.use(createPaymentsRouter(prisma));
   router.use(createPrintingRouter(prisma));
   router.use(createSpacesRouter(prisma));

@@ -235,6 +235,11 @@ export default function Sidebar({ imageKey, projectId }: { imageKey?: string; pr
       expandable: true,
       children: [
         {
+          label: "Arrange Book",
+          href: `/project/${projectId}/arrange`,
+          onClick: () => router.push(`/project/${projectId}/arrange`)
+        },
+        {
           label: "Preview Book",
           href: `/previewbook/${projectId}`,
           onClick: handlePreviewClick
