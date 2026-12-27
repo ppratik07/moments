@@ -318,7 +318,7 @@ const LayoutEditorPage: React.FC<LayoutEditorProps> = ({
         onClick={() => handleComponentClick(index)}
       >
         {comp.value ? (
-          <p className="line-clamp-[12] whitespace-pre-wrap font-body-md leading-relaxed text-[var(--color-on-surface)]">
+          <p className="h-full overflow-y-auto overscroll-contain whitespace-pre-wrap pr-2 font-body-md leading-relaxed text-[var(--color-on-surface)] [overflow-wrap:anywhere] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--color-outline)]">
             {comp.value}
           </p>
         ) : (

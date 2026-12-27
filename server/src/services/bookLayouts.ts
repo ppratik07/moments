@@ -15,12 +15,15 @@ export const LINE_HEIGHT = 1.5;
 
 type Box = { x: number; y: number; w: number; h: number };
 export type PhotoBox = Box & { fit: "cover" | "contain" };
-export type TextBox = Box & { size: number; align: "left" | "center"; middle?: boolean };
+export type TextBox = Box & { size: number; align: "left" | "center"; middle?: boolean; bold?: boolean };
 export type Arrangement = { photos: PhotoBox[]; text: TextBox | null };
 
 type Component = { type: string; size?: unknown; position?: unknown };
-/** headingOnly: the page's words are a heading, which goes above its photos. */
-export type PageContent = { photos: Component[]; message: string; headingOnly?: boolean };
+/**
+ * headingOnly: the page's words are a heading, which goes above its photos.
+ * texts: the components holding the words, if their places are known.
+ */
+export type PageContent = { photos: Component[]; message: string; headingOnly?: boolean; texts?: Component[] };
 
 /** Headings longer than a line or two are set like a message, to leave room for the photos. */
 export const headingSize = (text: string): number => (text.length > 100 ? 16 : 24);
@@ -83,15 +86,71 @@ const number = (value: unknown, key: string): number => {
   return Number.isFinite(found) ? found : 0;
 };
 
-/** Where the PDF puts a page the way its contributor laid it out. */
-function classic({ photos, message, headingOnly }: PageContent): Arrangement {
+/** Where the contributor put something on the editor's canvas, if that was saved. */
+function placeOf({ position, size }: Component): Box | null {
+  const has = (value: unknown, key: string) =>
+    !!value && typeof value === "object" && Number.isFinite((value as Record<string, unknown>)[key]);
+  const axis = (name: "x" | "y") => [`${name}_coordinate`, `${name}_position`].find((key) => has(position, key));
+  const [x, y] = [axis("x"), axis("y")];
+  if (!x || !y) return null;
+  const place = { x: number(position, x), y: number(position, y), w: number(size, "width"), h: number(size, "height") };
+  return place.w > 0 && place.h > 0 ? place : null;
+}
+
+const apartAcross = (a: Box, b: Box) => a.x + a.w <= b.x || b.x + b.w <= a.x;
+const apartDown = (a: Box, b: Box) => a.y + a.h <= b.y || b.y + b.h <= a.y;
+
+/**
+ * The page as its contributor laid it out, scaled to the book. The words may
+ * need more room than their box had, so whatever is below them moves down.
+ * Null if the places are unknown, overlap, or leave too little room for the words.
+ */
+export function contributorLayout({ photos, message, headingOnly, texts }: PageContent): Arrangement | null {
+  if (!photos.length || !texts || texts.length !== (message ? 1 : 0)) return null;
+  const places = photos.map(placeOf);
+  if (!places.every((place): place is Box => place !== null)) return null;
+  if (places.some((a, i) => places.slice(i + 1).some((b) => !apartAcross(a, b) && !apartDown(a, b)))) return null;
+  const words = message ? placeOf(texts[0]) : null;
+  if (message && !words) return null;
+  const beside = !!words && places.some((photo) => !apartDown(photo, words));
+  if (beside && !places.every((photo) => apartAcross(photo, words!))) return null;
+
+  // Words above or below the photos can use the full width, so only the photos set the scale.
+  const across = beside ? [...places, words!] : places;
+  const all = words ? [...places, words] : places;
+  const left = Math.min(...across.map(({ x }) => x));
+  const width = Math.max(...across.map(({ x, w }) => x + w)) - left;
+  const top = Math.min(...all.map(({ y }) => y));
+  const scale = Math.min(1, PAGE_WIDTH / width);
+  const margin = (PAGE_WIDTH - width * scale) / 2;
+  const fitted = ({ x, y, w, h }: Box): Box => ({
+    x: margin + (x - left) * scale,
+    y: (y - top) * scale,
+    w: w * scale,
+    h: h * scale,
+  });
+  const boxes = places.map((place): PhotoBox => ({ ...fitted(place), fit: "cover" }));
+  if (!words) return bottom(boxes) <= PAGE_HEIGHT ? { photos: boxes, text: null } : null;
+
+  const box = beside ? fitted(words) : { ...fitted(words), x: 0, w: PAGE_WIDTH };
+  for (let size = headingOnly ? headingSize(message) : 16; size >= 11; size--) {
+    const h = Math.max(box.h, linesNeeded(message, box.w, size) * size * LINE_HEIGHT);
+    const moved = boxes.map((photo) => (photo.y >= box.y + box.h ? { ...photo, y: photo.y + h - box.h } : photo));
+    const text: TextBox = { ...box, h, size, align: beside ? "left" : "center", bold: headingOnly };
+    if (bottom([...moved, text]) <= PAGE_HEIGHT) return { photos: moved, text };
+  }
+  return null;
+}
+
+/** Rows of two photos with the words below, or above if they are a heading. */
+function stacked({ photos, message, headingOnly }: PageContent): Arrangement {
   const boxes: PhotoBox[] = [];
   let y = 0;
   let heading: TextBox | null = null;
   if (headingOnly && message && photos.length) {
     const size = headingSize(message);
     const h = linesNeeded(message, PAGE_WIDTH, size) * size * LINE_HEIGHT;
-    heading = { x: 0, y: 0, w: PAGE_WIDTH, h, size, align: "center" };
+    heading = { x: 0, y: 0, w: PAGE_WIDTH, h, size, align: "center", bold: true };
     y = h + GAP;
   }
   for (let i = 0; i < photos.length; i += 2) {
@@ -119,7 +178,9 @@ function classic({ photos, message, headingOnly }: PageContent): Arrangement {
 export function layoutsFor(page: PageContent): Partial<Record<LayoutId, Arrangement>> & { classic: Arrangement } {
   const { message } = page;
   const count = page.photos.length;
-  const result: Partial<Record<LayoutId, Arrangement>> & { classic: Arrangement } = { classic: classic(page) };
+  const result: Partial<Record<LayoutId, Arrangement>> & { classic: Arrangement } = {
+    classic: contributorLayout(page) ?? stacked(page),
+  };
   /** Adds a layout, unless its message would not fit. */
   const add = (id: LayoutId, photos: PhotoBox[], text: TextBox | null) => {
     if (message && !text) return;

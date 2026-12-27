@@ -1,6 +1,6 @@
 /** The order, layouts and visibility of a book's pages, chosen by its owner. */
 import type { PrismaClient } from "@prisma/client";
-import { Arrangement, LAYOUT_IDS, LayoutId, layoutsFor } from "./bookLayouts";
+import { Arrangement, LAYOUT_IDS, LayoutId, contributorLayout, layoutsFor } from "./bookLayouts";
 import { bookTexts, hasBookContent } from "./generateBookHtml";
 
 export type PlanEntry = { id: string; layout: LayoutId; included: boolean };
@@ -84,7 +84,8 @@ export async function loadBook(prisma: PrismaClient, projectId: string) {
         components: page.components,
         message,
         photos,
-        layouts: layoutsFor({ photos, message, headingOnly }),
+        layouts: layoutsFor({ photos, message, headingOnly, texts }),
+        ownLayout: contributorLayout({ photos, message, headingOnly, texts }),
       };
     })
   );
@@ -104,6 +105,6 @@ export async function loadBook(prisma: PrismaClient, projectId: string) {
 
 export type BookPage = NonNullable<Awaited<ReturnType<typeof loadBook>>>["pages"][number];
 
-/** Null means the page keeps the layout its contributor made. */
+/** Null if the contributor's own layout cannot be worked out; the page is then simply stacked. */
 export const arrangementOf = (page: BookPage): Arrangement | null =>
-  page.layout === "classic" ? null : page.layouts[page.layout] ?? null;
+  page.layout === "classic" ? page.ownLayout : page.layouts[page.layout] ?? null;

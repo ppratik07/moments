@@ -8,8 +8,8 @@ export const availableLayouts: Layout[] = [
       components: [
         {
           type: 'paragraph',
-          position: { x_position: 50, y_position: 50 },
-          size: { width: 500, height: 200 },
+          position: { x_position: 30, y_position: 50 },
+          size: { width: 740, height: 500 },
           styles: { font_family: 'Arial', font_size: 16, font_weight: 'normal' },
           editor: { label: 'Message', placeholder: 'Enter your message', max_characters: 500 },
           value: ''
@@ -217,7 +217,7 @@ export const availableLayouts: Layout[] = [
         },
         {
           type: 'photo',
-          position: { x_coordinate: 50, y_coordinate: 50 },
+          position: { x_coordinate: 175, y_coordinate: 50 },
           size: { width: 200, height: 200 },
           styles: {},
           image_url: '',
@@ -225,7 +225,7 @@ export const availableLayouts: Layout[] = [
         },
         {
           type: 'photo',
-          position: { x_coordinate: 300, y_coordinate: 50 },
+          position: { x_coordinate: 425, y_coordinate: 50 },
           size: { width: 200, height: 200 },
           styles: {},
           image_url: '',
@@ -233,7 +233,7 @@ export const availableLayouts: Layout[] = [
         },
         {
           type: 'photo',
-          position: { x_coordinate: 50, y_coordinate: 300 },
+          position: { x_coordinate: 175, y_coordinate: 300 },
           size: { width: 200, height: 200 },
           styles: {},
           image_url: '',
@@ -241,7 +241,7 @@ export const availableLayouts: Layout[] = [
         },
         {
           type: 'photo',
-          position: { x_coordinate: 300, y_coordinate: 300 },
+          position: { x_coordinate: 425, y_coordinate: 300 },
           size: { width: 200, height: 200 },
           styles: {},
           image_url: '',
@@ -256,8 +256,8 @@ export const availableLayouts: Layout[] = [
       components: [
         {
           type: 'caption',
-          position: { x_position: 50, y_position: 300 },
-          size: { width: 700, height: 50 },
+          position: { x_position: 30, y_position: 300 },
+          size: { width: 740, height: 100 },
           styles: { font_family: 'Arial', font_size: 14, font_weight: 'normal' },
           editor: { label: 'Caption', placeholder: 'Enter a caption', max_characters: 100 },
           value: ''
@@ -287,15 +287,15 @@ export const availableLayouts: Layout[] = [
       components: [
         {
           type: 'heading',
-          position: { x_position: 50, y_position: 20 },
-          size: { width: 700, height: 40 },
+          position: { x_position: 30, y_position: 20 },
+          size: { width: 740, height: 100 },
           styles: { font_family: 'Arial', font_size: 24, font_weight: 'bold' },
           editor: { label: 'Heading', placeholder: 'Enter a heading', max_characters: 50 },
           value: ''
         },
         {
           type: 'photo',
-          position: { x_coordinate: 50, y_coordinate: 100 },
+          position: { x_coordinate: 50, y_coordinate: 160 },
           size: { width: 200, height: 200 },
           styles: {},
           image_url: '',
@@ -303,7 +303,7 @@ export const availableLayouts: Layout[] = [
         },
         {
           type: 'photo',
-          position: { x_coordinate: 300, y_coordinate: 100 },
+          position: { x_coordinate: 300, y_coordinate: 160 },
           size: { width: 200, height: 200 },
           styles: {},
           image_url: '',
@@ -311,7 +311,7 @@ export const availableLayouts: Layout[] = [
         },
         {
           type: 'photo',
-          position: { x_coordinate: 550, y_coordinate: 100 },
+          position: { x_coordinate: 550, y_coordinate: 160 },
           size: { width: 200, height: 200 },
           styles: {},
           image_url: '',
