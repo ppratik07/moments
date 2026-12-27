@@ -1,3 +1,5 @@
+import type { Arrangement } from "@/lib/book/api";
+
 // Define types for layout configuration (from NewEventPage.tsx)
 export interface BorderStyle {
     type: string;
@@ -87,6 +89,9 @@ export interface BorderStyle {
   
   export interface PageData {
     contributorName: string;
+    message: string;
+    /** Null when the page keeps its contributor's layout. */
+    arrangement: Arrangement | null;
     components: {
       type: string;
       imageUrl?: string;

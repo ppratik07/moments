@@ -7,6 +7,7 @@ import Image from "next/image";
 import { Contribution, useContributions } from "@/hooks/useContribution";
 import { useFetchProject } from "@/hooks/useFetchProject";
 import { useState } from "react";
+import { isBookText } from "@/lib/book/text";
 import { Button } from "@/components/ui/button";
 import { RotatingLines } from "react-loader-spinner";
 
@@ -118,7 +119,7 @@ export default function ContributionsPage() {
                 // Find the first paragraph from the contribution's pages
                 let firstParagraph = null;
                 for (const page of contribution.pages) {
-                  const paragraph = page.components.find((comp) => comp.type === 'paragraph' && comp.value);
+                  const paragraph = page.components.find((comp) => isBookText(comp.type) && comp.value);
                   if (paragraph) {
                     firstParagraph = paragraph.value;
                     break;
@@ -218,7 +219,7 @@ export default function ContributionsPage() {
                   {(() => {
                     const page = selectedContribution.pages[currentPageIndex];
                     const photos = page.components.filter((comp) => comp.type === 'photo' && comp.imageUrl);
-                    const paragraphs = page.components.filter((comp) => comp.type === 'paragraph' && comp.value);
+                    const paragraphs = page.components.filter((comp) => isBookText(comp.type) && comp.value);
 
                     if (photos.length === 0 && paragraphs.length === 0) {
                       return (

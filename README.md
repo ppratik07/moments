@@ -178,6 +178,15 @@ On the contribution page, **Sort my photos** takes up to 40 photos and suggests 
 - **By scene:** uses Azure OpenAI, and stays off until `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_DEPLOYMENT` are set in `server/.env`. The deployment must be a model that accepts images and structured outputs. Small copies of the photos are sent to Azure after the contributor agrees.
 - **Tests:** `node --test test/photo-sort.test.mjs` in `server/`. No database or keys needed.
 
+## Arranging the book
+
+**Memory Book > Arrange Book** suggests a page order and layouts, which the owner can review, change and save. A book keeps its original order until an arrangement is saved.
+
+- **Database:** run `npm run db:migrate` in `server/` before deploying.
+- **Quick arrange:** simple rules, no setup needed.
+- **Suggest with AI:** uses the Azure OpenAI settings above, for up to 150 pages and 50 photos. The deployment must accept images and structured outputs. The owner is asked first; content marked to stay out of the online book is not sent.
+- **Layouts** are defined once, in `server/src/services/bookLayouts.ts`, and drawn from there by the PDF, the preview and the arranging screen.
+
 ## Server settings used by access control
 
 - `DOCRAPTER_API_KEY` (required for PDF download; there is no built-in fallback)

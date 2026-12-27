@@ -1,21 +1,12 @@
 /** The finished book: on-screen preview and PDF. */
 import { Router, Request, Response } from "express";
 import type { PrismaClient } from "@prisma/client";
+import { arrangementOf, loadBook } from "../services/bookPlan";
 import { renderPdf } from "../services/docRaptor";
 import { generateBookHtml } from "../services/generateBookHtml";
 import { signedImageUrl, withSignedPhoto } from "../services/signedImages";
 import { stripQueryParams } from "../utils/stripQueryParams";
 import { requireOwner } from "../middleware/ownership";
-
-/** Booth guests only give a name, which is saved as the signature. */
-const contributorNameOf = (contribution: {
-  fromBooth: boolean;
-  signature: string;
-  fillYourDetails: { first_name: string } | null;
-}) =>
-  contribution.fillYourDetails?.first_name ||
-  (contribution.fromBooth && contribution.signature) ||
-  "Anonymous";
 
 export function createBookRouter(prisma: PrismaClient): Router {
   const router = Router();
@@ -33,74 +24,25 @@ export function createBookRouter(prisma: PrismaClient): Router {
       }
 
       try {
-        const project = await prisma.loginUser.findUnique({
-          where: { id: projectId },
-          select: { projectName: true },
-        });
-        if (!project) {
+        const book = await loadBook(prisma, projectId);
+        if (!book) {
           return res
             .status(404)
             .json({ message: "Project not found or unauthorized" });
         }
 
-        const contributionsData = await prisma.contribution.findMany({
-          where: { projectId },
-          include: {
-            pages: {
-              include: {
-                components: {
-                  select: {
-                    type: true,
-                    imageUrl: true,
-                    value: true,
-                    position: true, // Include position
-                    size: true, // Include size
-                    styles: true, // Include styles
-                  },
-                },
-              },
-            },
-            fillYourDetails: {
-              select: {
-                first_name: true,
-                last_name: true,
-                email: true,
-                relationship: true,
-                ExcludeFromOnlineVersion: true,
-                ExcludeFromPromotion: true,
-              },
-            },
-          },
-        });
-
         const pages = await Promise.all(
-          contributionsData.map(async (contrib) => {
-            const contributorName =
-              contributorNameOf(contrib);
-            const excludedFromBook = false;
-
-            if (excludedFromBook) return [];
-
-            return await Promise.all(
-              contrib.pages.map(async (page) => {
-                const components = await Promise.all(page.components.map(withSignedPhoto));
-
-                return {
-                  contributorName,
-                  components, // Return full components array with position, size, styles
-                };
-              })
-            );
-          })
+          book.pages
+            .filter((page) => page.included)
+            .map(async (page) => ({
+              contributorName: page.contributorName,
+              components: await Promise.all(page.components.map(withSignedPhoto)),
+              message: page.message,
+              arrangement: arrangementOf(page),
+            }))
         );
 
-        // Flatten the pages array
-        const flattenedPages = pages.flat();
-
-        res.status(200).json({
-          projectName: project.projectName,
-          pages: flattenedPages,
-        });
+        res.status(200).json({ projectName: book.projectName, pages });
       } catch (error) {
         console.error("Error generating preview:", error);
         res.status(500).json({ error: "Internal server error" });
@@ -132,11 +74,8 @@ export function createBookRouter(prisma: PrismaClient): Router {
           return res.status(500).json({ error: "PDF generation is not configured" });
         }
 
-        const project = await prisma.loginUser.findUnique({
-          where: { id: projectId },
-          select: { projectName: true },
-        });
-        if (!project) {
+        const book = await loadBook(prisma, projectId);
+        if (!book) {
           return res
             .status(404)
             .json({ message: "Project not found or unauthorized" });
@@ -170,53 +109,24 @@ export function createBookRouter(prisma: PrismaClient): Router {
           }
         }
 
-        const contributionsData = await prisma.contribution.findMany({
-          where: { projectId },
-          include: {
-            pages: {
-              include: {
-                components: {
-                  select: {
-                    type: true,
-                    imageUrl: true,
-                    value: true,
-                    size: true, // Include size
-                    position: true, // Include position
-                    styles: true, // Include styles
-                  },
-                },
-              },
-            },
-            fillYourDetails: {
-              select: {
-                first_name: true,
-                last_name: true,
-              },
-            },
-          },
-        });
-
-        //console.log('Contributions Data for PDF:', JSON.stringify(contributionsData, null, 2));
-
+        // One entry per page, because the owner may have mixed contributions
         const contributions = await Promise.all(
-          contributionsData.map(async (contrib) => {
-            const pages = await Promise.all(
-              contrib.pages.map(async (page) => {
-                const components = await Promise.all(page.components.map(withSignedPhoto));
-                return { ...page, components };
-              })
-            );
-            return {
-              id: contrib.id,
-              contributorName: contributorNameOf(contrib),
-              excludedFromBook: false,
-              pages,
-            };
-          })
+          book.pages
+            .filter((page) => page.included)
+            .map(async (page) => ({
+              contributorName: page.contributorName,
+              pages: [
+                {
+                  components: await Promise.all(page.components.map(withSignedPhoto)),
+                  message: page.message,
+                  arrangement: arrangementOf(page),
+                },
+              ],
+            }))
         );
 
         const html = generateBookHtml({
-          projectName: project.projectName,
+          projectName: book.projectName,
           contributions,
           frontCover: frontCover
             ? {

@@ -1,3 +1,5 @@
+import { type Arrangement, headingSize, LINE_HEIGHT, PAGE_HEIGHT, PAGE_WIDTH, rowLefts } from "./bookLayouts";
+
 // Everything below is written into HTML that the PDF service renders, and much
 // of it comes from anonymous contributors.
 const ENTITIES: Record<string, string> = {
@@ -17,6 +19,52 @@ const css = (value: unknown, fallback: string): string =>
   !/url\s*\(/i.test(String(value))
     ? String(value)
     : fallback;
+
+type TextComponent = { type: string; value?: string | null };
+
+const TEXT_TYPES = ['paragraph', 'caption', 'heading'];
+
+/** The messages, captions and headings of a page that get printed. */
+export function bookTexts<T extends TextComponent>(components: T[]): T[] {
+  return components.filter((comp) => {
+    const value = TEXT_TYPES.includes(comp.type) ? comp.value?.trim().toLowerCase() : '';
+    return !!value && !value.includes('test document') && !value.includes("document doesn't look right");
+  });
+}
+
+/** Pages without photos or real words are left out of the book. */
+export function hasBookContent(page: { components: (TextComponent & { imageUrl?: string | null })[] }): boolean {
+  const components = page.components || [];
+  if (components.some((comp) => comp.type === 'photo' && comp.imageUrl)) return true;
+  // More than 10 characters but only 1 or 2 different ones is not a message.
+  return bookTexts(components).some(({ value }) => {
+    const text = value!.trim();
+    return text.length <= 10 || new Set(text.split('')).size > 2;
+  });
+}
+
+const box = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }) =>
+  `position: absolute; left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px;`;
+
+const headingHtml = (value: unknown): string =>
+  `<p class="heading" style="font-size: ${headingSize(String(value).trim())}px;">${esc(value)}</p>`;
+
+/** A page in one of the layouts from bookLayouts.ts. */
+function arrangedPage(arrangement: Arrangement, photos: any[], message: string): string {
+  const images = arrangement.photos.map((place, i) => {
+    const src = imageSrc(photos[i]?.imageUrl);
+    return src
+      ? `<img src="${src}" alt="Contribution photo" style="${box(place)} object-fit: ${place.fit}; border-radius: 4px;">`
+      : '';
+  });
+  const { text } = arrangement;
+  const words = text
+    ? `<div style="${box(text)} display: flex; flex-direction: column; justify-content: ${text.middle ? 'center' : 'flex-start'}; overflow: hidden;">
+        <p class="arranged-text" style="font-size: ${text.size}px; line-height: ${LINE_HEIGHT}; text-align: ${text.align};">${esc(message)}</p>
+      </div>`
+    : '';
+  return `<div class="arranged" style="position: relative; width: ${PAGE_WIDTH}px; height: ${PAGE_HEIGHT}px; flex-shrink: 0;">${images.join('')}${words}</div>`;
+}
 
 export function generateBookHtml(data: {
   projectName: string;
@@ -76,29 +124,10 @@ export function generateBookHtml(data: {
 
       // Filter pages with meaningful content (photos or paragraphs)
       const validPages = contribution.pages.filter((page: any, pageIndex: number) => {
-        const components = page.components || [];
-        const hasContent = components.some((comp: any) => {
-          if (comp.type === 'photo' && comp.imageUrl) return true;
-          if (
-            comp.type === 'paragraph' &&
-            comp.value &&
-            comp.value.trim() !== '' &&
-            !comp.value.toLowerCase().includes('test document') &&
-            !comp.value.toLowerCase().includes('document doesn\'t look right')
-          ) {
-            // Check for repetitive content (e.g., repeated "T"s)
-            const trimmedValue = comp.value.trim();
-            const charCount = trimmedValue.length;
-            const uniqueChars = new Set(trimmedValue.split('')).size;
-            const isRepetitive = charCount > 10 && uniqueChars <= 2; // More than 10 chars but 2 or fewer unique characters
-            return !isRepetitive;
-          }
-          return false;
-        });
+        const hasContent = hasBookContent(page);
 
         // console.log(
         //   `Contribution ${contribIndex}, Page ${pageIndex} has content: ${hasContent}`,
-        //   components
         // );
 
         return hasContent;
@@ -127,21 +156,21 @@ export function generateBookHtml(data: {
       `;
 
       const photos = page.components.filter((comp: any) => comp.type === 'photo' && comp.imageUrl);
-      const paragraphs = page.components.filter(
-        (comp: any) =>
-          comp.type === 'paragraph' &&
-          comp.value &&
-          comp.value.trim() !== '' &&
-          !comp.value.toLowerCase().includes('test document') &&
-          !comp.value.toLowerCase().includes('document doesn\'t look right')
-      );
+      const paragraphs = bookTexts(page.components);
+
+      if (page.arrangement) {
+        pageContent += arrangedPage(page.arrangement, photos, page.message) + '</div></div>';
+        return;
+      }
 
       if (photos.length === 0 && paragraphs.length > 0) {
         pageContent += `
           <div class="content-container">
             ${paragraphs
-              .map(
-                (paragraph: any) => `
+              .map((paragraph: any) =>
+                paragraph.type === 'heading'
+                  ? headingHtml(paragraph.value)
+                  : `
               <p class="paragraph">${esc(paragraph.value)}</p>
             `
               )
@@ -171,8 +200,18 @@ export function generateBookHtml(data: {
 
         pageContent += `
           <div class="content-container relative w-full" style="max-height: ${maxContentHeight}px; overflow: hidden;">
+            ${paragraphs
+              .filter((text: any) => text.type === 'heading')
+              .map((text: any) => headingHtml(text.value))
+              .join('')}
             ${rows
               .map((row, rowIdx) => {
+                const lefts = rowLefts(
+                  row.map((photo: any) => ({
+                    w: Math.min(photo.size?.width || 250, 250),
+                    wantedX: Number(photo.position?.x_coordinate) || 0,
+                  }))
+                );
                 return `
                 <div class="image-row relative" style="height: ${rowHeights[rowIdx]}px; flex-shrink: 0; margin-bottom: 20px;">
                   ${row
@@ -186,14 +225,6 @@ export function generateBookHtml(data: {
                       const finalWidth = Math.min(size.width || 250, maxWidth);
                       const finalHeight = Math.min(size.height || 180, maxHeight);
 
-                      // Adjust position with a 20px gap between images
-                      const gap = 20;
-                      const totalImageWidth = finalWidth * row.length + gap * (row.length - 1);
-                      const startX = (520 - totalImageWidth) / 2; // Center the images within 520px usable width
-                      const clampedX = position.x_coordinate
-                        ? Math.min(Math.max(position.x_coordinate, 0), 520 - finalWidth)
-                        : startX + idx * (finalWidth + gap);
-
                       const maxHeightForPosition = rowHeights[rowIdx] - finalHeight;
                       const clampedY = position.y_coordinate
                         ? Math.min(Math.max(position.y_coordinate, 0), maxHeightForPosition)
@@ -201,10 +232,11 @@ export function generateBookHtml(data: {
 
                       const inlineStyles = `
                         position: absolute;
-                        left: ${clampedX}px;
+                        left: ${lefts[idx]}px;
                         top: ${clampedY}px;
                         width: ${finalWidth}px;
                         height: ${finalHeight}px;
+                        box-sizing: border-box;
                         z-index: ${rowIdx * 2 + idx + 1};
                         border-radius: 4px;
                         object-fit: cover;
@@ -227,6 +259,7 @@ export function generateBookHtml(data: {
               .join('')}
 
             ${paragraphs
+              .filter((text: any) => text.type !== 'heading')
               .map((paragraph: any) => {
                 const size = paragraph.size && typeof paragraph.size === 'object' ? paragraph.size : {};
                 const paraStyles = `
@@ -381,6 +414,22 @@ export function generateBookHtml(data: {
           text-align: center;
           white-space: normal;
           word-wrap: break-word;
+        }
+        .heading {
+          margin: 0 0 20px;
+          width: 100%;
+          flex-shrink: 0;
+          font-weight: bold;
+          line-height: ${LINE_HEIGHT};
+          color: #333;
+          text-align: center;
+          overflow-wrap: anywhere;
+        }
+        .arranged-text {
+          margin: 0;
+          color: #555;
+          white-space: pre-line;
+          overflow-wrap: anywhere;
         }
         .no-content {
           font-size: 12pt;

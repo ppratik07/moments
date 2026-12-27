@@ -49,6 +49,7 @@ model LoginUser {
   PrintJob         PrintJob[]
   memorySpaces     MemorySpace[]
   boothToken       String?                 @unique // Photo booth link; null while the booth is closed
+  bookPlan         Json? // Page order, layouts and hidden pages; null until the owner arranges the book
 }
 
 model FillYourDetails {
