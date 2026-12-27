@@ -1,4 +1,5 @@
 import { type Arrangement, headingSize, LINE_HEIGHT, PAGE_HEIGHT, PAGE_WIDTH, rowLefts } from "./bookLayouts";
+import { type MemorySheet, MOMENT, QUOTE } from "./memoryPages";
 
 // Everything below is written into HTML that the PDF service renders, and much
 // of it comes from anonymous contributors.
@@ -66,8 +67,49 @@ function arrangedPage(arrangement: Arrangement, photos: any[], message: string):
   return `<div class="arranged" style="position: relative; width: ${PAGE_WIDTH}px; height: ${PAGE_HEIGHT}px; flex-shrink: 0;">${images.join('')}${words}</div>`;
 }
 
+/** An introduction, timeline or highlights page. */
+function memorySheet(sheet: MemorySheet): string {
+  const line = (words: string, size: number, style = '') =>
+    words ? `<p class="arranged-text" style="font-size: ${size}px; line-height: ${LINE_HEIGHT}; ${style}">${esc(words)}</p>` : '';
+  const body =
+    sheet.kind === 'introduction'
+      ? `<div style="width: ${PAGE_WIDTH - 40}px; margin: 0 auto;">${line(sheet.text, sheet.size)}</div>`
+      : sheet.kind === 'timeline'
+        ? sheet.moments
+            .map(
+              ({ when, title, text }) => `
+          <div class="moment" style="display: flex; margin-bottom: ${MOMENT.gap}px;">
+            <div style="width: ${MOMENT.whenWidth}px; margin-right: ${PAGE_WIDTH - MOMENT.whenWidth - MOMENT.bodyWidth}px; flex-shrink: 0;">
+              ${line(when, MOMENT.when, 'font-weight: bold; color: #333;')}
+            </div>
+            <div style="width: ${MOMENT.bodyWidth}px;">
+              ${line(title, MOMENT.title, 'font-weight: bold; color: #333;')}
+              ${line(text, MOMENT.text)}
+            </div>
+          </div>`
+            )
+            .join('')
+        : sheet.quotes
+            .map(
+              ({ quote, by }) => `
+          <div class="highlight" style="width: ${QUOTE.width}px; margin: 0 auto ${QUOTE.gap}px; text-align: center;">
+            ${line(`“${quote}”`, QUOTE.quote, 'font-style: italic; color: #333;')}
+            ${line(`– ${by}`, QUOTE.by)}
+          </div>`
+            )
+            .join('');
+  return `
+    <div class="page">
+      <div class="memory-sheet" style="width: ${PAGE_WIDTH}px; height: ${PAGE_HEIGHT}px; overflow: hidden;">
+        <h2 class="memory-title">${esc(sheet.title)}</h2>
+        ${body}
+      </div>
+    </div>`;
+}
+
 export function generateBookHtml(data: {
   projectName: string;
+  memorySheets?: { front: MemorySheet[]; back: MemorySheet[] };
   contributions: any[];
   frontCover: {
     title: string;
@@ -113,6 +155,7 @@ export function generateBookHtml(data: {
     `;
   }
   pageContent += '</div>';
+  pageContent += (data.memorySheets?.front ?? []).map(memorySheet).join('');
 
   // Debug contributions data
   //console.log('Contributions:', JSON.stringify(contributions, null, 2));
@@ -287,6 +330,8 @@ export function generateBookHtml(data: {
     });
   });
 
+  pageContent += (data.memorySheets?.back ?? []).map(memorySheet).join('');
+
   // Add "The End" page as a standalone page
   pageContent += `
     <div class="page">
@@ -424,6 +469,17 @@ export function generateBookHtml(data: {
           color: #333;
           text-align: center;
           overflow-wrap: anywhere;
+        }
+        .memory-title {
+          height: 36px;
+          margin: 0 0 34px;
+          overflow: hidden;
+          font-size: 22px;
+          line-height: 36px;
+          color: #333;
+          text-align: center;
+          white-space: nowrap;
+          text-overflow: ellipsis;
         }
         .arranged-text {
           margin: 0;

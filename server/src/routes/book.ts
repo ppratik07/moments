@@ -2,6 +2,7 @@
 import { Router, Request, Response } from "express";
 import type { PrismaClient } from "@prisma/client";
 import { arrangementOf, loadBook } from "../services/bookPlan";
+import { memorySheets } from "../services/memoryPages";
 import { renderPdf } from "../services/docRaptor";
 import { generateBookHtml } from "../services/generateBookHtml";
 import { signedImageUrl, withSignedPhoto } from "../services/signedImages";
@@ -42,7 +43,11 @@ export function createBookRouter(prisma: PrismaClient): Router {
             }))
         );
 
-        res.status(200).json({ projectName: book.projectName, pages });
+        res.status(200).json({
+          projectName: book.projectName,
+          pages,
+          memorySheets: memorySheets(book.memoryPages, book.pages),
+        });
       } catch (error) {
         console.error("Error generating preview:", error);
         res.status(500).json({ error: "Internal server error" });
@@ -128,6 +133,7 @@ export function createBookRouter(prisma: PrismaClient): Router {
         const html = generateBookHtml({
           projectName: book.projectName,
           contributions,
+          memorySheets: memorySheets(book.memoryPages, book.pages),
           frontCover: frontCover
             ? {
                 title: (frontCover.config as any)?.title || "No Title",

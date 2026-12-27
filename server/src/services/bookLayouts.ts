@@ -46,7 +46,7 @@ export function rowLefts(row: { w: number; wantedX: number }[]): number[] {
 }
 
 /** Lines the text needs, erring on the high side. Wide scripts take a full em. */
-function linesNeeded(message: string, width: number, size: number): number {
+export function linesNeeded(message: string, width: number, size: number): number {
   return message.split("\n").reduce((lines, paragraph) => {
     let ems = 0;
     for (const char of paragraph) ems += char.codePointAt(0)! >= 0x2e80 ? 1 : /[A-Z@%&MWmw]/.test(char) ? 0.8 : 0.54;

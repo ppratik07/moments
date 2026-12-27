@@ -50,6 +50,7 @@ model LoginUser {
   memorySpaces     MemorySpace[]
   boothToken       String?                 @unique // Photo booth link; null while the booth is closed
   bookPlan         Json? // Page order, layouts and hidden pages; null until the owner arranges the book
+  memoryPages      Json? // Introduction, timeline and highlights; null until the owner adds them
 }
 
 model FillYourDetails {

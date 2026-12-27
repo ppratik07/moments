@@ -43,7 +43,7 @@ export async function loadBook(prisma: PrismaClient, projectId: string) {
   const [project, contributions] = await Promise.all([
     prisma.loginUser.findUnique({
       where: { id: projectId },
-      select: { projectName: true, eventType: true, eventDescription: true, bookPlan: true },
+      select: { projectName: true, eventType: true, eventDescription: true, bookPlan: true, memoryPages: true },
     }),
     prisma.contribution.findMany({
       where: { projectId },
@@ -93,6 +93,7 @@ export async function loadBook(prisma: PrismaClient, projectId: string) {
     projectName: project.projectName,
     occasion: [project.eventType, project.eventDescription].filter(Boolean).join(": "),
     isArranged: project.bookPlan !== null,
+    memoryPages: project.memoryPages,
     pages: applyPlan(pages, plan).map((page) => ({
       ...page,
       // The page may have changed since its layout was chosen.

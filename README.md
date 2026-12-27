@@ -196,6 +196,16 @@ On the contribution page, click a photo and choose **Enhance** to correct its li
 - **Suggest with AI:** uses the Azure OpenAI settings above, for up to 150 pages and 50 photos. The deployment must accept images and structured outputs. The owner is asked first; content marked to stay out of the online book is not sent.
 - **Layouts** are defined once, in `server/src/services/bookLayouts.ts`, and drawn from there by the PDF, the preview and the arranging screen.
 
+## Memory pages
+
+**Memory Book > Memory Pages** adds an optional introduction, timeline and highlights page to the book. Nothing is printed until the owner saves it.
+
+- **Database:** run `npm run db:migrate` in `server/` before deploying.
+- **Without AI:** a starter introduction, sentences that mention a year, and one sentence per contributor.
+- **Draft with AI:** uses the Azure OpenAI settings above. The owner is asked first. Photos, left-out pages and contributions marked to stay out of the online book are not sent.
+- **Accuracy:** the server drops AI highlights that are not word for word in the note they are credited to, and timeline moments with numbers that are not in their note. The introduction cannot be checked this way, so owners should read it.
+- If a contributor's page is changed, deleted or left out, highlights that no longer match are not printed.
+
 ## Server settings used by access control
 
 - `DOCRAPTER_API_KEY` (required for PDF download; there is no built-in fallback)

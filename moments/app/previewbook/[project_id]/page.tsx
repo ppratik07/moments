@@ -10,6 +10,8 @@ import Sidebar from '@/components/dashboard/SideBar';
 import { Header } from '@/components/landing/Header';
 import { Button } from '@/components/ui/button';
 import { ArrangedPage } from '@/components/book/ArrangedPage';
+import { MemorySheetView } from '@/components/book/MemorySheetView';
+import type { MemorySheet } from '@/lib/book/memories';
 import { isBookText } from '@/lib/book/text';
 import { getImageUrl } from '@/helpers/getImageUrl';
 import { FlipBookRef, Layout, PageCoverProps, PageData, PageProps } from '@/types/previewbook.types';
@@ -100,10 +102,18 @@ const Page = forwardRef((props: PageProps, ref: ForwardedRef<HTMLDivElement>) =>
 ));
 Page.displayName = 'Page';
 
+const MemoryPage = forwardRef(({ sheet }: { sheet: MemorySheet }, ref: ForwardedRef<HTMLDivElement>) => (
+  <div className="page bg-white p-4 sm:p-6 lg:p-10 box-border relative h-full" ref={ref}>
+    <MemorySheetView sheet={sheet} />
+  </div>
+));
+MemoryPage.displayName = 'MemoryPage';
+
 const PreviewBookPage = () => {
   const params = useParams<{ project_id: string }>();
   const project_id = params?.project_id;
   const [pages, setPages] = useState<PageData[]>([]);
+  const [memorySheets, setMemorySheets] = useState<{ front: MemorySheet[]; back: MemorySheet[] }>({ front: [], back: [] });
   const [frontCover, setFrontCover] = useState<Layout | null>(null);
   const [currentPage, setCurrentPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -158,6 +168,7 @@ const PreviewBookPage = () => {
         }
         const bookData = await bookResponse.json();
         setPages(bookData.pages || []);
+        setMemorySheets(bookData.memorySheets ?? { front: [], back: [] });
 
         const layoutResponse = await fetch(`${HTTP_BACKEND}/api/layouts/${project_id}`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -186,7 +197,7 @@ const PreviewBookPage = () => {
         setTotalPages(pageCount);
       }
     }
-  }, [pages, frontCover]);
+  }, [pages, memorySheets, frontCover]);
 
   
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -329,6 +340,7 @@ const PreviewBookPage = () => {
                   ref={flipBookRef}
                 >
                   <PageCover layout={frontCover ?? undefined}>Memory Lane Book</PageCover>
+                  {memorySheets.front.map((sheet, index) => <MemoryPage key={`front-${index}`} sheet={sheet} />)}
                   {pages.map((page, index) => {
                     const photos = page.components.filter((comp) => comp.type === 'photo' && comp.imageUrl);
                     const paragraphs = page.components.filter((comp) => isBookText(comp.type) && comp.value?.trim());
@@ -483,6 +495,7 @@ const PreviewBookPage = () => {
                       </Page>
                     );
                   })}
+                  {memorySheets.back.map((sheet, index) => <MemoryPage key={`back-${index}`} sheet={sheet} />)}
                   <PageCover>The End</PageCover>
                 </HTMLFlipBook>
 
