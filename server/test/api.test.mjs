@@ -32,7 +32,7 @@ const env = {
   RAZORPAY_KEY_ID: "test",
   RAZORPAY_KEY_SECRET: "test",
   RESEND_API_KEY: "re_test",
-  DOCRAPTER_API_KEY: "",
+  DOCRAPTER_API_KEY: "test-key",
   BOOK_PRICE_PAISE: "9900",
 };
 
@@ -348,9 +348,10 @@ test("book data and payments are limited to the owner", async () => {
     json: { projectName: "Second", bookName: "S", eventType: "Birthday" },
   })).data.projectId;
   assert.equal((await pay(second, signature)).status, 400, "one payment, one book");
-  // Past the payment gate; stops only because no PDF key is configured here.
   const pdf = await call("GET", `/api/pdf/${book}`, { token: alice });
-  assert.equal(pdf.data.error, "PDF generation is not configured");
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers.get("content-type"), "application/pdf");
+  assert.equal(pdf.data.toString(), "%PDF-docraptor");
 });
 
 test("uploads cannot be abused", async () => {
@@ -427,4 +428,51 @@ test("a paid order creates exactly one print job", async () => {
   const again = await print();
   assert.equal(again.data.print_job_id, first.data.print_job_id);
   assert.equal(log.split("STUB print job").length - 1, 1, "printer asked once");
+});
+
+const newBook = async (projectName) =>
+  (await call("POST", "/api/users", {
+    token: alice,
+    json: { projectName, bookName: "B", eventType: "Birthday" },
+  })).data.projectId;
+
+const details = async (projectId, email) =>
+  (await call("POST", "/api/submit-information", {
+    json: { firstName: "A", lastName: "B", email, relationship: "friend", projectId },
+  })).data.user.id;
+
+test("one payment unlocks one book, even when verified simultaneously", async () => {
+  const books = await Promise.all(Array.from({ length: 8 }, (_, i) => newBook(`Race ${i}`)));
+  const orderId = `order_race_${Date.now()}`;
+  const signature = crypto.createHmac("sha256", "test").update(`${orderId}|pay`).digest("hex");
+  const results = await Promise.all(books.map((project_id) =>
+    call("POST", "/api/verify-payment", {
+      token: alice,
+      json: { razorpay_order_id: orderId, razorpay_payment_id: "pay", razorpay_signature: signature, project_id, amount: 9900 },
+    })));
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, ...Array(7).fill(400)]);
+});
+
+test("contributor details and emails stay with their own book", async () => {
+  const mine = await newBook("Gran's book");
+  const other = await newBook("Other book");
+  const detailsId = await details(mine, "sam@example.com");
+  const save = (projectId) => call("POST", "/api/save-contribution", {
+    json: { projectId, signature: "s", fillYourDetailsId: detailsId, pages: [] },
+  });
+  assert.equal((await save(other)).status, 400);
+  const contributionId = (await save(mine)).data.contributionId;
+
+  const send = (json) => call("POST", "/api/email/contribution", { json });
+  assert.equal((await send({ email: "victim@example.com", projectName: "Verify at evil.example" })).status, 400);
+  assert.equal((await send({ contributionId: "nope" })).status, 404);
+  const sent = await send({ contributionId, email: "victim@example.com", projectName: "evil" });
+  assert.equal(sent.status, 200);
+  const mail = JSON.parse(log.match(/STUB email (.*)/)[1]);
+  assert.equal(mail.to, "sam@example.com");
+  assert.ok(mail.subject.includes("Gran's book"));
+  assert.ok(!log.includes("victim@example.com"));
+  await send({ contributionId });
+  await send({ contributionId });
+  assert.equal((await send({ contributionId })).status, 429, "per recipient limit");
 });

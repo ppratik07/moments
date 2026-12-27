@@ -13,7 +13,6 @@ import { v4 as uuidv4 } from "uuid";
 import { PrismaClient } from "@prisma/client";
 import { Request, Response, NextFunction } from "express";
 import { authMiddleware } from "./middleware/middleware";
-import request from "request";
 import Stripe from "stripe";
 import axios from "axios";
 import { Courier } from "../types/types";
@@ -62,6 +61,7 @@ const prisma = new PrismaClient();
 const ownerOnly = [authMiddleware, requireProjectOwner(prisma)];
 const uploadLimit = createLimiter(60, 15 * 60 * 1000);
 const emailLimit = createLimiter(20, 15 * 60 * 1000);
+const recipientLimit = createLimiter(3, 24 * 60 * 60 * 1000);
 const BOOK_PRICE_PAISE = Number(process.env.BOOK_PRICE_PAISE) || 9900;
 
 interface AuthRequest extends Request {
@@ -417,7 +417,7 @@ app.post("/api/save-contribution", async (req, res): Promise<any> => {
       const fillYourDetails = await prisma.fillYourDetails.findUnique({
         where: { id: fillYourDetailsId },
       });
-      if (!fillYourDetails) {
+      if (!fillYourDetails || fillYourDetails.projectId !== projectId) {
         return res
           .status(400)
           .json({ error: "FillYourDetails record not found" });
@@ -1170,13 +1170,7 @@ app.get(
           : null,
       });
 
-      const config = {
-        url: "https://api.docraptor.com/docs",
-        encoding: null,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        json: {
+      const docRaptorRequest = {
           user_credentials: process.env.DOCRAPTER_API_KEY,
           doc: {
             document_content: html,
@@ -1189,28 +1183,25 @@ app.get(
                 "https://memorylane.db134517dd79f4a26d091b4dcda7e499.r2.cloudflarestorage.com",
             },
           },
-        },
       };
 
-      request.post(config, (err, response, body) => {
-        if (err) {
-          console.error("Error generating PDF:", err);
-          return res.status(500).json({ error: "Failed to generate PDF" });
-        }
+      const response = await axios.post(
+        "https://api.docraptor.com/docs",
+        docRaptorRequest,
+        { responseType: "arraybuffer", validateStatus: () => true }
+      );
+      if (response.status !== 200) {
+        console.error("DocRaptor error:", Buffer.from(response.data).toString());
+        return res
+          .status(response.status)
+          .json({ error: "DocRaptor API error" });
+      }
 
-        if (response.statusCode !== 200) {
-          console.error("DocRaptor error:", body);
-          return res
-            .status(response.statusCode)
-            .json({ error: "DocRaptor API error" });
-        }
-
-        res.set({
-          "Content-Type": "application/pdf",
-          "Content-Disposition": 'inline; filename="book.pdf"',
-        });
-        res.send(body);
+      res.set({
+        "Content-Type": "application/pdf",
+        "Content-Disposition": 'inline; filename="book.pdf"',
       });
+      res.send(Buffer.from(response.data));
     } catch (error) {
       console.error("Error generating PDF:", error);
       res.status(500).json({ error: "Internal server error" });
@@ -1743,34 +1734,42 @@ app.post(
       if (!(await ownsProject(prisma, project_id, req.userId))) {
         return res.status(404).json({ success: false, error: "Project not found" });
       }
-      const reused = await prisma.payment.findFirst({
-        where: {
-          orderId: razorpay_order_id,
-          verified: true,
-          NOT: { project_id, userId: req.userId },
-        },
-        select: { id: true },
-      });
+      // The reuse check and the insert must be one step, or simultaneous
+      // requests all pass the check. The lock is per order and is released
+      // when the transaction ends, across every server instance.
+      const reused = await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${String(razorpay_order_id)}))`;
+        const other = await tx.payment.findFirst({
+          where: {
+            orderId: razorpay_order_id,
+            verified: true,
+            NOT: { project_id, userId: req.userId },
+          },
+          select: { id: true },
+        });
+        if (other) return true;
+
+        // Store payment details
+        await tx.payment.create({
+          data: {
+            orderId: razorpay_order_id,
+            paymentId: razorpay_payment_id,
+            signature: razorpay_signature,
+            project_id,
+            amount,
+            verified: isSignatureValid,
+            error_message: isSignatureValid ? null : "Invalid signature",
+            shipping_address: shipping_address
+              ? JSON.stringify(shipping_address)
+              : null,
+            userId: req.userId || "unknown", // Use 'unknown' if userId is not available
+          },
+        });
+        return false;
+      }, { maxWait: 10_000 });
       if (reused) {
         return res.status(400).json({ success: false, error: "Payment already used" });
       }
-
-      // Store payment details
-      await prisma.payment.create({
-        data: {
-          orderId: razorpay_order_id,
-          paymentId: razorpay_payment_id,
-          signature: razorpay_signature,
-          project_id,
-          amount,
-          verified: isSignatureValid,
-          error_message: isSignatureValid ? null : "Invalid signature",
-          shipping_address: shipping_address
-            ? JSON.stringify(shipping_address)
-            : null,
-          userId: req.userId || "unknown", // Use 'unknown' if userId is not available
-        },
-      });
 
       if (isSignatureValid) {
         res.json({ success: true });
@@ -2011,19 +2010,35 @@ app.get(
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+// Nothing from the request reaches the email: it can only go to the address a
+// contributor saved, naming the book they contributed to.
 app.post("/api/email/contribution", async (req: Request, res: Response): Promise<any> => {
-  const { email, projectName } = req.body;
-
-  if (!email || typeof email !== "string" || email.trim() === "" || 
-      !projectName || typeof projectName !== "string" || projectName.trim() === "") {
-    return res.status(400).json({ error: "Missing or invalid email or projectName" });
-  }
-  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) || email.length > 254 || projectName.length > 120) {
-    return res.status(400).json({ error: "Missing or invalid email or projectName" });
+  const { contributionId } = req.body;
+  if (!contributionId || typeof contributionId !== "string") {
+    return res.status(400).json({ error: "Missing contributionId" });
   }
   if (!emailLimit.allow(clientIp(req))) {
     return res.status(429).json({ error: "Too many emails. Please try again later." });
   }
+
+  const contribution = await prisma.contribution.findUnique({
+    where: { id: contributionId },
+    select: {
+      project: { select: { projectName: true } },
+      fillYourDetails: { select: { email: true } },
+    },
+  });
+  const email = contribution?.fillYourDetails?.email;
+  if (!contribution || !email) {
+    return res.status(404).json({ error: "Contribution not found" });
+  }
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ error: "Invalid email address" });
+  }
+  if (!recipientLimit.allow(email.toLowerCase())) {
+    return res.status(429).json({ error: "Too many emails. Please try again later." });
+  }
+  const projectName = contribution.project.projectName.slice(0, 120);
 
   try {
     const { data, error } = await resend.emails.send({
