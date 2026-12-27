@@ -240,6 +240,11 @@ export default function Sidebar({ imageKey, projectId }: { imageKey?: string; pr
           onClick: () => router.push(`/project/${projectId}/arrange`)
         },
         {
+          label: "Memory Pages",
+          href: `/project/${projectId}/memories`,
+          onClick: () => router.push(`/project/${projectId}/memories`)
+        },
+        {
           label: "Preview Book",
           href: `/previewbook/${projectId}`,
           onClick: handlePreviewClick

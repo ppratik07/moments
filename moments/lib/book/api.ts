@@ -76,7 +76,7 @@ export async function suggestBook(
   return [...ordered, ...byId.values(), ...hidden];
 }
 
-export function movePage(pages: BookPage[], from: number, to: number): BookPage[] {
+export function movePage<T>(pages: T[], from: number, to: number): T[] {
   const target = Math.min(Math.max(to, 0), pages.length - 1);
   if (from === target) return pages;
   const next = [...pages];
