@@ -30,6 +30,7 @@ import {
   verifyPassword,
 } from "../services/spaceSecurity";
 import { clientIp } from "../utils/uploads";
+import { HttpError, param, requiredText, text } from "../utils/http";
 
 const OWNER_SESSION_MS = 12 * 60 * 60 * 1000;
 const VISITOR_SESSION_MS = 6 * 60 * 60 * 1000;
@@ -37,33 +38,12 @@ const MAX_HOTSPOTS = 100;
 const MAX_ASSETS = 300;
 const HOTSPOT_TYPES = ["text", "image", "audio", "video"];
 
-class HttpError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-  }
-}
-
-function text(value: unknown, field: string, max: number): string {
-  if (typeof value !== "string") throw new HttpError(400, `${field} must be text`);
-  const trimmed = value.trim();
-  if (trimmed.length > max) throw new HttpError(400, `${field} is too long`);
-  return trimmed;
-}
-
-function requiredText(value: unknown, field: string, max: number): string {
-  const result = text(value, field, max);
-  if (!result) throw new HttpError(400, `${field} is required`);
-  return result;
-}
-
 function angle(value: unknown, field: string, limit: number): number {
   if (typeof value !== "number" || !Number.isFinite(value) || Math.abs(value) > limit) {
     throw new HttpError(400, `Invalid ${field}`);
   }
   return value;
 }
-
-const param = (req: Request, name: string) => String(req.params[name]);
 
 const bearer = (req: Request) =>
   req.headers.authorization?.startsWith("Bearer ")

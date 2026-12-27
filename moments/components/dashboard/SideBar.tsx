@@ -3,6 +3,7 @@
 import { useAuth } from "@clerk/nextjs";
 import {
   Album,
+  Camera,
   // BringToFront,
   LayoutDashboard,
   Settings,
@@ -227,6 +228,7 @@ export default function Sidebar({ imageKey, projectId }: { imageKey?: string; pr
     { icon: <LayoutDashboard size={18} />, label: "Dashboard", href: `/dashboard` },
     { icon: <SlidersHorizontal size={18} />, label: "Contributions", href: `/project/${projectId}/contributions` },
     { icon: <UsersRound size={18} />, label: "Invite", onClick: handleInviteClick },
+    { icon: <Camera size={18} />, label: "Photo Booth", href: `/project/${projectId}/booth` },
     {
       icon: <Album size={18} />,
       label: "Memory Book",

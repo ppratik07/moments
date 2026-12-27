@@ -162,6 +162,22 @@ Upload a 360° (equirectangular) panorama at `/spaces`, place text, photo, audio
 - **Local development:** files are stored in `server/private-uploads/`.
 - **Tests:** `TEST_DATABASE_URL=postgresql://... npm test` in `server/`, using a disposable database only.
 
+## AI features (Azure OpenAI)
+
+Writing help suggests captions, polishes messages and drafts notes. It stays switched off until all three settings are filled in for the server:
+
+- `AZURE_OPENAI_ENDPOINT` (for example `https://my-resource.openai.azure.com`)
+- `AZURE_OPENAI_API_KEY`
+- `AZURE_OPENAI_DEPLOYMENT` (the name of your deployment; the model must support structured outputs)
+
+## Photo sorting
+
+On the contribution page, **Sort my photos** takes up to 40 photos and suggests pages for them.
+
+- **By date, and duplicates:** worked out in the browser. No setup needed.
+- **By scene:** uses Azure OpenAI, and stays off until `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_DEPLOYMENT` are set in `server/.env`. The deployment must be a model that accepts images and structured outputs. Small copies of the photos are sent to Azure after the contributor agrees.
+- **Tests:** `node --test test/photo-sort.test.mjs` in `server/`. No database or keys needed.
+
 ## Server settings used by access control
 
 - `DOCRAPTER_API_KEY` (required for PDF download; there is no built-in fallback)

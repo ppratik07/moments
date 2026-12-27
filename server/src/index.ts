@@ -22,6 +22,9 @@ import { generateBookHtml } from "./services/generateBookHtml";
 import { Resend } from "resend";
 import { EmailTemplate } from "./utils/template/emailTemplate";
 import { createSpacesRouter } from "./routes/spaces";
+import { createBoothRouter } from "./routes/booth";
+import { createPhotoSortRouter } from "./routes/photoSort";
+import { createWritingRouter } from "./routes/writing";
 import { ownsProject, requireProjectOwner } from "./middleware/ownership";
 import { clientIp, isKeyInUse, isUploadKey, sniffPhoto } from "./utils/uploads";
 import { createLimiter } from "./services/spaceSecurity";
@@ -91,6 +94,16 @@ function stripQueryParams(url: string) {
   const index = url.indexOf("?");
   return index !== -1 ? url.substring(0, index) : url;
 }
+
+/** Booth guests only give a name, which is saved as the signature. */
+const contributorNameOf = (contribution: {
+  fromBooth: boolean;
+  signature: string;
+  fillYourDetails: { first_name: string } | null;
+}) =>
+  contribution.fillYourDetails?.first_name ||
+  (contribution.fromBooth && contribution.signature) ||
+  "Anonymous";
 
 // Existing Endpoints (unchanged)
 app.get("/event-type", async (req: Request, res: Response): Promise<any> => {
@@ -949,7 +962,7 @@ app.get(
       const pages = await Promise.all(
         contributionsData.map(async (contrib) => {
           const contributorName =
-            contrib.fillYourDetails?.first_name || "Anonymous";
+            contributorNameOf(contrib);
           const excludedFromBook = false;
 
           if (excludedFromBook) return [];
@@ -1145,7 +1158,7 @@ app.get(
           );
           return {
             id: contrib.id,
-            contributorName: contrib.fillYourDetails?.first_name || "Anonymous",
+            contributorName: contributorNameOf(contrib),
             excludedFromBook: false,
             pages,
           };
@@ -2060,6 +2073,9 @@ app.post("/api/email/contribution", async (req: Request, res: Response): Promise
 
 // 360° Immersive Memory Spaces
 app.use(createSpacesRouter(prisma));
+app.use(createBoothRouter(prisma));
+app.use(createPhotoSortRouter(prisma));
+app.use(createWritingRouter(prisma));
 
 // Health check endpoint
 app.get("/api/health", (req: Request, res: Response) => {

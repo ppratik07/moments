@@ -61,3 +61,17 @@ test("ordinary content and styles are unchanged", () => {
     assert.ok(html.includes(good), good);
   }
 });
+
+test("every contribution page gets its own sheet", () => {
+  const page = { components: [{ type: "photo", imageUrl: "https://x.test/a.jpg", size: { width: 250, height: 250 } }] };
+  for (const count of [0, 1, 2, 3]) {
+    const html = generateBookHtml({
+      projectName: "x",
+      frontCover: null,
+      contributions: Array.from({ length: count }, () => ({ contributorName: "Sam", pages: [page] })),
+    });
+    // Plus the front cover and "The End".
+    assert.equal(html.match(/<div class="page[ "](?!-)/g).length, count + 2);
+    assert.equal(html.match(/<div\b/g).length, html.match(/<\/div>/g).length, "balanced markup");
+  }
+});

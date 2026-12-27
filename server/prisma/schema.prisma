@@ -48,6 +48,7 @@ model LoginUser {
   Layouts          Layout[]
   PrintJob         PrintJob[]
   memorySpaces     MemorySpace[]
+  boothToken       String?                 @unique // Photo booth link; null while the booth is closed
 }
 
 model FillYourDetails {
@@ -75,6 +76,9 @@ model Contribution {
   updatedAt         DateTime         @updatedAt
   fillYourDetailsId String? // New field to link with FillYourDetails
   fillYourDetails   FillYourDetails? @relation(fields: [fillYourDetailsId], references: [id], onDelete: SetNull)
+  fromBooth         Boolean          @default(false) // Taken in the photo booth; shown in the event gallery
+
+  @@index([projectId, createdAt])
 }
 
 // Page model
