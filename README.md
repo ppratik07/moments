@@ -178,6 +178,15 @@ On the contribution page, **Sort my photos** takes up to 40 photos and suggests 
 - **By scene:** uses Azure OpenAI, and stays off until `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_DEPLOYMENT` are set in `server/.env`. The deployment must be a model that accepts images and structured outputs. Small copies of the photos are sent to Azure after the contributor agrees.
 - **Tests:** `node --test test/photo-sort.test.mjs` in `server/`. No database or keys needed.
 
+## Photo enhancements
+
+On the contribution page, click a photo and choose **Enhance** to correct its light, revive faded colours, remove dust and fine scratches, or blur or replace the background behind people. Everything is optional, and the original is kept in the photo's `original.url`.
+
+- Runs in the contributor's browser. No AI service or settings are needed, and the photo is only uploaded once, when it is saved.
+- It adjusts the photo and never generates new detail, so it cannot repair tears or missing parts.
+- Background detection uses MediaPipe, served from `/vision`. `scripts/copy-vision.mjs` copies it there before `npm run dev` and `npm run build`.
+- `@mediapipe/tasks-vision` is pinned to 0.10.32 on purpose: later versions such as 1.5.0 send usage metrics to Google.
+
 ## Arranging the book
 
 **Memory Book > Arrange Book** suggests a page order and layouts, which the owner can review, change and save. A book keeps its original order until an arrangement is saved.

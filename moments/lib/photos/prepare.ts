@@ -39,7 +39,7 @@ function draw(source: CanvasImageSource, width: number, height: number) {
   return { canvas, ctx };
 }
 
-const fit = (image: HTMLImageElement, side: number) => {
+export const fit = (image: HTMLImageElement, side: number) => {
   const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight));
   return draw(image, image.naturalWidth * scale, image.naturalHeight * scale);
 };
@@ -100,6 +100,31 @@ export async function preparePhoto(file: File): Promise<SortedPhoto> {
       thumbnailUrl: URL.createObjectURL(thumbnail),
     };
   });
+}
+
+/** Opens an uploaded photo so that its pixels can be read. */
+export async function openPhoto(url: string): Promise<HTMLImageElement> {
+  const load = async (address: string) => {
+    const response = await fetch(address);
+    if (!response.ok) throw new Error('Could not open photo');
+    // The pixels stay readable because the photo now comes from this page.
+    return withImage(await response.blob(), (image) => image);
+  };
+  try {
+    return await load(url);
+  } catch {
+    // The photo store may not let other sites read it. This site's image proxy can.
+    return load(`/_next/image?url=${encodeURIComponent(url)}&w=2048&q=90`);
+  }
+}
+
+/** A JPEG small enough for the server to accept. */
+export async function toUploadJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
+  for (const quality of [0.92, 0.85, 0.75]) {
+    const photo = await toJpeg(canvas, quality);
+    if (photo.size <= UPLOAD_LIMIT) return photo;
+  }
+  return toJpeg(canvas, 0.6);
 }
 
 /** The original file, or a smaller JPEG if it is too large or not shown by every browser. */

@@ -1,13 +1,16 @@
 'use client';
 
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
-import { ImagePlus, LayoutGrid, Plus, Trash2, Type, X } from 'lucide-react';
+import { ImagePlus, LayoutGrid, Plus, Trash2, WandSparkles, Type, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WritingHelp } from '@/components/writing/WritingHelp';
 import '@/app/stitch-landing.css';
 import { v4 as uuidv4 } from 'uuid';
+
+const PhotoEnhancer = dynamic(() => import('@/components/photos/PhotoEnhancer'), { ssr: false });
 
 // Type definitions remain unchanged
 interface Position {
@@ -82,6 +85,7 @@ interface LayoutEditorProps {
     slotIndex: number
   ) => void;
   handleRemoveImage: (pageIndex: number, slotIndex: number) => void;
+  handleEnhanced: (pageIndex: number, slotIndex: number, imageUrl: string) => void;
   uploading: boolean;
   error: string | null;
 }
@@ -146,6 +150,7 @@ const LayoutEditorPage: React.FC<LayoutEditorProps> = ({
   availableLayouts,
   handleFileUpload,
   handleRemoveImage,
+  handleEnhanced,
   uploading,
 }) => {
   const [modalOpen, setModalOpen] = useState(false);
@@ -153,6 +158,7 @@ const LayoutEditorPage: React.FC<LayoutEditorProps> = ({
   const [selectedComponent, setSelectedComponent] = useState<Component | null>(null);
   const [editMessageModalOpen, setEditMessageModalOpen] = useState(false);
   const [editPhotoModalOpen, setEditPhotoModalOpen] = useState(false);
+  const [enhancing, setEnhancing] = useState<{ slotIndex: number; url: string; originalUrl: string } | null>(null);
   const [tempMessage, setTempMessage] = useState<string>('');
 
   const handleViewLayouts = () => {
@@ -588,6 +594,18 @@ const LayoutEditorPage: React.FC<LayoutEditorProps> = ({
         </div>
       )}
 
+      {enhancing && (
+        <PhotoEnhancer
+          originalUrl={enhancing.originalUrl}
+          isEnhanced={enhancing.url !== enhancing.originalUrl}
+          onSave={(url) => {
+            handleEnhanced(currentPageIndex, enhancing.slotIndex, url);
+            setEnhancing(null);
+          }}
+          onClose={() => setEnhancing(null)}
+        />
+      )}
+
       {editPhotoModalOpen && selectedComponent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]">
           <div className="w-full max-w-md rounded-2xl bg-[var(--color-surface-container-lowest)] p-6 shadow-2xl ring-1 ring-[var(--color-outline-variant)]/40">
@@ -633,6 +651,25 @@ const LayoutEditorPage: React.FC<LayoutEditorProps> = ({
                   }}
                 />
               </label>
+
+              {selectedComponent.image_url && (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-surface-container-high)] px-4 py-2 font-label-lg text-[var(--color-on-surface)] hover:bg-[var(--color-surface-container)]"
+                  onClick={() => {
+                    const url = selectedComponent.image_url!;
+                    setEnhancing({
+                      slotIndex: pages[currentPageIndex].components.indexOf(selectedComponent),
+                      url,
+                      originalUrl: selectedComponent.original?.url || url,
+                    });
+                    handleCancelPhotoEdit();
+                  }}
+                >
+                  <WandSparkles className="h-4 w-4" aria-hidden />
+                  Enhance
+                </button>
+              )}
 
               {selectedComponent.image_url && (
                 <button
