@@ -7,6 +7,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
 } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Readable } from "stream";
 
 let s3Client: S3Client | null = null;
@@ -116,4 +117,26 @@ export async function getObjectBuffer(key: string): Promise<Buffer> {
   if (body instanceof Readable) return streamToBuffer(body);
   const bytes = await body.transformToByteArray();
   return Buffer.from(bytes);
+}
+
+/** Lets a browser upload one file straight to the bucket for a minute. */
+export function signedUploadUrl(key: string, contentType: string): Promise<string> {
+  return getSignedUrl(
+    getS3Client(),
+    new PutObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME!,
+      Key: key,
+      ContentType: contentType,
+    }),
+    { expiresIn: 60 }
+  );
+}
+
+/** Lets the holder read one file from the bucket for an hour. */
+export function signedDownloadUrl(key: string): Promise<string> {
+  return getSignedUrl(
+    getS3Client(),
+    new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }),
+    { expiresIn: 3600 }
+  );
 }

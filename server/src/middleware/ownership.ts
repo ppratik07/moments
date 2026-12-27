@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import type { PrismaClient } from "@prisma/client";
+import { authMiddleware } from "./middleware";
 
 /**
  * Use after authMiddleware on routes with a :projectId that only the book's
@@ -14,6 +15,9 @@ export function requireProjectOwner(prisma: PrismaClient) {
     next();
   };
 }
+
+/** Sign-in plus ownership, for routes with a :projectId. */
+export const requireOwner = (prisma: PrismaClient) => [authMiddleware, requireProjectOwner(prisma)];
 
 export async function ownsProject(
   prisma: PrismaClient,
