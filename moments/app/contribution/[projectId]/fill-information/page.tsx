@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -49,25 +49,12 @@ export default function YourInformationPage() {
     const idIndex = (parts?.indexOf('contribution') ?? -1) + 1;
     return parts?.[idIndex] ?? null;
   }, [pathname]);
-  const [projectName, setProjectName] = useState('');
   const [showLearnMore, setShowLearnMore] = useState(false);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
 
   const handleChange = (field: string, value: string | boolean) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
-
-  useEffect(() => {
-    const storedData = sessionStorage.getItem('projectName');
-    if (storedData) {
-      try {
-        const parsed = JSON.parse(storedData);
-        setProjectName(parsed.projectName ?? '');
-      } catch {
-        /* ignore */
-      }
-    }
-  }, []);
 
   const validate = () => {
     if (!form.firstName.trim()) {
@@ -119,8 +106,7 @@ export default function YourInformationPage() {
       }
 
       const sentEmail = await axios.post(`${HTTP_BACKEND}/api/email/contribution`, {
-        email: form.email,
-        projectName: projectName,
+        contributionId,
       });
 
       if (sentEmail.data.error) {
