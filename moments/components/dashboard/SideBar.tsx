@@ -20,10 +20,10 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import axios from 'axios';
 import { HTTP_BACKEND } from '@/utils/config';
+import { getImageUrl } from '@/helpers/getImageUrl';
 
 export default function Sidebar({ imageKey, projectId }: { imageKey?: string; projectId?: string }) {
-  const baseUrl = 'https://pub-7e95bf502cc34aea8d683b14cb66fc8d.r2.dev/memorylane';
-  const imageUrl = imageKey ? `${baseUrl}/${imageKey}` : undefined;
+  const imageUrl = getImageUrl(imageKey || null);
   const [isMemoryBookOpen, setMemoryBookOpen] = useState(true);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);

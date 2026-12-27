@@ -1,8 +1,12 @@
-import { signedDownloadUrl } from "../storage";
+import { publicImageUrlForKey, signedDownloadUrl, useLocalFileStorage } from "../storage";
 import { stripQueryParams } from "../utils/stripQueryParams";
 
-/** A temporary link to a stored photo, given its public URL or its key. */
+/**
+ * A temporary link to a stored photo, given its public URL or its key. Files
+ * kept on this computer are served as they are; there is nothing to sign.
+ */
 export async function signedImageUrl(url: string): Promise<string> {
+  if (useLocalFileStorage()) return /^https?:\/\//i.test(url) ? url : publicImageUrlForKey(url);
   const keyMatch = url.match(/memorylane\/(.+)$/);
   return signedDownloadUrl(keyMatch ? keyMatch[1] : url);
 }
