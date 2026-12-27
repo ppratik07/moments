@@ -50,7 +50,10 @@ export function createEmailRouter(prisma: PrismaClient): Router {
         react: EmailTemplate({ projectName }),
       });
 
-      if (error) return res.status(500).json({ error });
+      if (error) {
+        console.error("Resend did not send the email:", error.name, error.message);
+        return res.status(500).json({ error });
+      }
 
       return res.status(200).json(data);
     } catch (err) {

@@ -51,6 +51,7 @@ export default function YourInformationPage() {
   }, [pathname]);
   const [showLearnMore, setShowLearnMore] = useState(false);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
 
   const handleChange = (field: string, value: string | boolean) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -105,12 +106,12 @@ export default function YourInformationPage() {
         throw new Error(updateResponse.data.error || 'Failed to update contribution');
       }
 
-      const sentEmail = await axios.post(`${HTTP_BACKEND}/api/email/contribution`, {
-        contributionId,
-      });
-
-      if (sentEmail.data.error) {
-        throw new Error(sentEmail.data.error.message || 'Failed to send confirmation email!');
+      // Everything is saved by now, so a failed email must not look like a failed submission.
+      try {
+        await axios.post(`${HTTP_BACKEND}/api/email/contribution`, { contributionId });
+        setEmailSent(true);
+      } catch (err) {
+        console.warn('Could not send the confirmation email:', err);
       }
 
       toast.success('Information submitted successfully!');
@@ -303,8 +304,8 @@ export default function YourInformationPage() {
             </DialogTitle>
           </DialogHeader>
           <p className="font-body-md text-[var(--color-on-surface-variant)]">
-            Your contribution and contact details were saved. We&apos;ve sent a confirmation to{' '}
-            {form.email || 'your email'}.
+            Your contribution and contact details were saved.
+            {emailSent && ` We’ve sent a confirmation to ${form.email}.`}
           </p>
           <Button
             type="button"

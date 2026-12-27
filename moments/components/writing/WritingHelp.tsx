@@ -67,14 +67,8 @@ export function WritingHelp({ target, value, onChange, maxLength, initialTask }:
     };
   }, []);
 
-  if (!available) {
-    // Visitors never see a feature that is switched off; developers see why.
-    return available === false && process.env.NODE_ENV === 'development' ? (
-      <p className="text-sm text-[var(--color-on-surface-variant)]">
-        AI writing help is off. Set the AZURE_OPENAI_* values in server/.env and restart the server.
-      </p>
-    ) : null;
-  }
+  // Nobody sees a feature that is switched off.
+  if (!available) return null;
 
   const ready =
     task === 'polish' ? value.trim() : task === 'caption' ? about.trim() : recipient.trim();

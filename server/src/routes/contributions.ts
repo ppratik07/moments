@@ -168,7 +168,8 @@ export function createContributionsRouter(prisma: PrismaClient): Router {
             email,
             relationship,
             ExcludeFromOnlineVersion: excludeOnline,
-            ExcludeFromPromotion: notifyMe,
+            // The form asks people to opt in; the column records who opted out.
+            ExcludeFromPromotion: notifyMe !== true,
             projectId,
           },
         });
