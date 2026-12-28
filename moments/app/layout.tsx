@@ -6,9 +6,10 @@ import { Toaster } from "sonner";
 import { Toaster as Sonner } from "sonner";
 import TawkChat from "@/components/chatbot/TawkChat";
 import { SpeedInsights } from "@vercel/speed-insights/next"
+import { SITE_URL } from "@/utils/site";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://yourdomain.com'),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "MemoryLane - Create Memories Together | Collaborative Photo Books & Memory Keepsakes",
     template: "%s | MemoryLane"
@@ -68,8 +69,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "MemoryLane - Create Memories Together",
     description: "Collect memories, photos, and messages from friends and family to create a meaningful keepsake for life's special moments.",
-    images: ["/twitter-image.png"],
-    creator: "@memorylane"
+    images: ["/twitter-image.png"]
   },
   robots: {
     index: true,

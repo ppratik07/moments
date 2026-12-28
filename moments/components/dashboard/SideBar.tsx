@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import { HTTP_BACKEND } from '@/utils/config';
 import { getImageUrl } from '@/helpers/getImageUrl';
+import { PDF_PRICE_PAISE } from '@/utils/site';
 
 export default function Sidebar({ imageKey, projectId }: { imageKey?: string; projectId?: string }) {
   const imageUrl = getImageUrl(imageKey || null);
@@ -119,7 +120,7 @@ export default function Sidebar({ imageKey, projectId }: { imageKey?: string; pr
         `${HTTP_BACKEND}/api/create-order`,
         {
           project_id: projectId,
-          amount: 9900, // 100 INR in paise
+          amount: PDF_PRICE_PAISE,
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );

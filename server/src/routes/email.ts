@@ -3,7 +3,7 @@ import { Router, Request, Response } from "express";
 import type { PrismaClient } from "@prisma/client";
 import { Resend } from "resend";
 import { createLimiter } from "../services/spaceSecurity";
-import { EmailTemplate } from "../utils/template/emailTemplate";
+import { contributionEmail } from "../utils/template/contributionEmail";
 import { clientIp } from "../utils/uploads";
 
 export function createEmailRouter(prisma: PrismaClient): Router {
@@ -47,7 +47,7 @@ export function createEmailRouter(prisma: PrismaClient): Router {
         from: `MemoryLane <${process.env.RESEND_SENDER_EMAIL || "onboarding@resend.dev"}>`,
         to: email,
         subject: `🎉 Thank You for Contributing to ${projectName}!`,
-        react: EmailTemplate({ projectName }),
+        html: contributionEmail(projectName),
       });
 
       if (error) {

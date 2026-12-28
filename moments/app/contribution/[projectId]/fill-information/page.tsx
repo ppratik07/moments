@@ -217,7 +217,7 @@ export default function YourInformationPage() {
                 className="mt-0.5 border-[var(--color-outline-variant)] data-[state=checked]:bg-[var(--color-primary)] data-[state=checked]:border-[var(--color-primary)]"
               />
               <label htmlFor="exclude" className="font-body-md leading-snug text-[var(--color-on-surface)]">
-                Exclude from online version of the book.{' '}
+                Exclude from any online version of the book.{' '}
                 <button
                   type="button"
                   className="font-label-lg text-[var(--color-primary)] underline-offset-2 hover:underline"
@@ -276,13 +276,12 @@ export default function YourInformationPage() {
           </DialogHeader>
           <div className="space-y-3 font-body-md leading-relaxed text-[var(--color-on-surface-variant)]">
             <p>
-              When the physical memory book is purchased by your project organizer, an online
-              version of the book is made available as well. This online version can be shared
-              with family and friends by the project organizer.
+              There is no online version of the book at the moment. The organizer downloads it as a
+              PDF, and your contribution will be in that PDF.
             </p>
             <p>
-              If your contribution is more sensitive, you can exclude it from the online version
-              of the book if you don&apos;t want others to read it.
+              If you tick this box, your contribution will be left out of any online version we add
+              later. It is also not used for automatic suggestions while the organizer puts the book together.
             </p>
           </div>
         </DialogContent>

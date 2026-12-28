@@ -18,7 +18,6 @@ import { enUS } from 'date-fns/locale';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { RotatingLines } from 'react-loader-spinner';
-import { loadStripe } from '@stripe/stripe-js';
 
 export default function ProjectIdDashboard() {
   const params = useParams();
@@ -196,23 +195,6 @@ export default function ProjectIdDashboard() {
     }
   };
 
-  const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '');
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleCheckout = async () => {
-    const stripe = await stripePromise;
-    if (!stripe) {
-      console.error('Stripe.js has not loaded');
-      return;
-    }
-    const response = await axios.post(`${HTTP_BACKEND}/api/create-checkout-session`);
-    const { id } = await response.data;
-    const result = await stripe.redirectToCheckout({ sessionId: id });
-    if (result.error) {
-      console.error(result.error.message);
-    }
-  };
-
   const isDeadlineApproaching = daysLeft !== null && daysLeft <= 7;
   const isReviewingState = daysLeft === 0 && projectStatus?.status !== 'printing';
   const isPrintingState = projectStatus?.status === 'printing';
@@ -244,10 +226,6 @@ export default function ProjectIdDashboard() {
         <main className="w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
           <div className="flex flex-col sm:flex-row justify-between items-start mb-6">
             <h1 className="text-2xl sm:text-3xl font-bold mb-4 sm:mb-0">{projectNames}</h1>
-            {/* Uncomment if Order Book button is needed */}
-            {/* <Button className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-2 rounded-md text-sm sm:text-base" onClick={handleCheckout}>
-              Order Book
-            </Button> */}
           </div>
 
           {isPrintingState ? (
@@ -414,9 +392,9 @@ export default function ProjectIdDashboard() {
             <div>
               <div className="bg-white border rounded-lg p-6 sm:p-8 mt-6 space-y-8 max-w-6xl mx-auto">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-semibold text-gray-800">Time to Order Your Book!</h2>
+                  <h2 className="text-xl sm:text-2xl font-semibold text-gray-800">Time to Finish Your Book!</h2>
                   <p className="text-xs sm:text-sm text-gray-600 mt-1">
-                    You are done gathering contributions and ready to order your book. This is what to do next.
+                    You are done gathering contributions. This is what to do next.
                   </p>
                 </div>
 
@@ -425,12 +403,12 @@ export default function ProjectIdDashboard() {
                     <div>
                       <h3 className="font-semibold text-lg">Step 1 - Review Contributions</h3>
                       <p className="text-xs sm:text-sm text-gray-600">
-                        You can exclude or edit contributions if needed.
+                        Read through everything people have sent.
                       </p>
                     </div>
                     <button
                       className="mt-2 sm:mt-0 px-4 py-1.5 border rounded-md text-sm font-medium text-purple-600 hover:bg-purple-50 w-full sm:w-auto"
-                      onClick={() => router.push(`/dashboard/${projectId}/contributions`)}
+                      onClick={() => router.push(`/project/${projectId}/contributions`)}
                     >
                       Review Contributions
                     </button>
@@ -438,31 +416,31 @@ export default function ProjectIdDashboard() {
 
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-4">
                     <div>
-                      <h3 className="font-semibold text-lg">Step 2 - Customize Book</h3>
+                      <h3 className="font-semibold text-lg">Step 2 - Arrange Book</h3>
                       <p className="text-xs sm:text-sm text-gray-600">
-                        Your book is ready to print. But you can customize a number of aspects of the book if you want.
+                        Change the order and layout of the pages, or leave some out.
                       </p>
                     </div>
                     <button
                       className="mt-2 sm:mt-0 px-4 py-1.5 border rounded-md text-sm font-medium text-purple-600 hover:bg-purple-50 w-full sm:w-auto"
-                      onClick={() => router.push(`/dashboard/${projectId}/customize`)}
+                      onClick={() => router.push(`/project/${projectId}/arrange`)}
                     >
-                      Customize Book
+                      Arrange Book
                     </button>
                   </div>
 
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
                     <div>
-                      <h3 className="font-semibold text-lg">Step 3 - Order Book</h3>
+                      <h3 className="font-semibold text-lg">Step 3 - Preview and Download</h3>
                       <p className="text-xs sm:text-sm text-gray-600">
-                        Preview a print ready version of your book and then place your order!
+                        Look through the finished book, then choose View PDF in the menu to download it.
                       </p>
                     </div>
                     <button
                       className="mt-2 sm:mt-0 px-4 py-1.5 border rounded-md text-sm font-medium text-purple-600 hover:bg-purple-50 w-full sm:w-auto"
-                      onClick={() => router.push(`/dashboard/${projectId}/preview`)}
+                      onClick={() => router.push(`/previewbook/${projectId}`)}
                     >
-                      Preview & Order
+                      Preview Book
                     </button>
                   </div>
                 </div>

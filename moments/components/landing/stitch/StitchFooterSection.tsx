@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { MemoryLaneLogo } from '@/components/brand/MemoryLaneLogo';
-import { MaterialSymbol } from './MaterialSymbol';
 
 export function StitchFooterSection() {
   const year = new Date().getFullYear();
@@ -13,7 +12,7 @@ export function StitchFooterSection() {
             <MemoryLaneLogo />
             <p className="font-headline-sm text-[var(--color-on-surface)] font-normal max-w-sm">Create memories together.</p>
             <p className="font-body-sm text-[var(--color-on-surface-variant)] max-w-sm">
-              An archival memory studio for life&apos;s milestones—collecting photographs, heartfelt stories, and collective letters into enduring heirloom keepsakes.
+              Collect photos and messages from everyone, and turn them into one memory book.
             </p>
           </div>
           <div className="md:col-span-4 flex flex-col gap-1">
@@ -25,32 +24,16 @@ export function StitchFooterSection() {
             </div>
           </div>
           <div className="md:col-span-3 flex flex-col gap-1">
-            <span className="font-label-eyebrow uppercase text-[var(--color-secondary)] mb-1">Studio</span>
+            <span className="font-label-eyebrow uppercase text-[var(--color-secondary)] mb-1">Legal</span>
             <div className="flex flex-col gap-1">
               <Link href="/privacy-policy" className="font-body-md text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)] transition-colors">Privacy Policy</Link>
               <Link href="/terms-and-conditions" className="font-body-md text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)] transition-colors">Terms of Service</Link>
             </div>
-            <div className="flex items-center gap-3 mt-3">
-              {[
-                { label: 'Archive Collections', icon: 'auto_stories' },
-                { label: 'Customer Care', icon: 'mail' },
-                { label: 'Gift Registry', icon: 'card_giftcard' },
-              ].map((item) => (
-                <a
-                  key={item.icon}
-                  href="#start"
-                  aria-label={item.label}
-                  className="w-9 h-9 rounded-lg bg-[var(--color-surface)] flex items-center justify-center text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-container-high)] hover:text-[var(--color-on-surface)] transition-colors"
-                >
-                  <MaterialSymbol name={item.icon} className="text-[20px]" />
-                </a>
-              ))}
-            </div>
           </div>
         </div>
         <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-1 text-[var(--color-on-surface-variant)]">
-          <span className="font-body-sm">© {year} MemoryLane Studio. All rights reserved.</span>
-          <span className="font-body-sm">Crafted for heirloom print & generational memories.</span>
+          <span className="font-body-sm">© {year} MemoryLane. All rights reserved.</span>
+          <span className="font-body-sm">Made for the people you love.</span>
         </div>
       </div>
     </footer>

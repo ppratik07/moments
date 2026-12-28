@@ -1,33 +1,73 @@
-import React from 'react';
-import { Header } from '../../components/landing/Header';
-import Image from 'next/image';
-//import { useProjectStore } from '@/store/useProjectStore';
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import axios from 'axios';
+import { useAuth } from '@clerk/nextjs';
+import { Header } from '@/components/landing/Header';
+import { HTTP_BACKEND } from '@/utils/config';
+
+type Purchase = { orderId: string; projectId: string; projectName: string | null; amount: number; paidAt: string };
+
 export default function OrdersPage() {
-    //const fallbackProjectName = useProjectStore.getState().projectName;
-    //console.log('Fallback Project Name:', fallbackProjectName);
-    return (
-        <div>
-            <Header isSignedIn />
-            <div className="grid sm:px-10 lg:grid-cols-2 lg:px-20 xl:px-32">
-                <div className="px-4 pt-8 flex flex-col items-center">
-                    <p className="text-xl font-medium mb-2">Order Summary</p>
-                    <p className="text-gray-400 mb-8 text-center">Check out all the image pdf listed which you have paid for.</p>
-                    <div className="w-full max-w-md space-y-3 rounded-lg border bg-white px-2 py-4 sm:px-6">
-                        <Image className="m-2 h-24 w-28 rounded-md border object-cover object-center" src="https://images.unsplash.com/flagged/photo-1556637640-2c80d3201be8?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxzZWFyY2h8M3x8c25lYWtlcnxlbnwwfHwwfHw%3D&auto=format&fit=crop&w=500&q=60" alt="" width={112} height={96} />
-                        <div className="flex w-full flex-col px-4 py-4">
-                            <span className="font-semibold">Nike Air Max Pro 8888 - Super Light</span>
-                            <span className="float-right text-gray-400">42EU - 8.5US</span>
-                            <p className="text-lg font-bold">₹138.99</p>
-                        </div>
-                    </div>
-                    <Image className="m-2 h-24 w-28 rounded-md border object-cover object-center" src="https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxzZWFyY2h8OHx8c25lYWtlcnxlbnwwfHwwfHw%3D&auto=format&fit=crop&w=500&q=60" alt="" width={112} height={96} />
-                    <div className="flex w-full flex-col px-4 py-4">
-                        <span className="font-semibold">Nike Air Max Pro 8888 - Super Light</span>
-                        <span className="float-right text-gray-400">42EU - 8.5US</span>
-                        <p className="mt-auto text-lg font-bold">₹238.99</p>
-                    </div>
+  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const [purchases, setPurchases] = useState<Purchase[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+    (async () => {
+      try {
+        const { data } = await axios.get(`${HTTP_BACKEND}/api/purchases`, {
+          headers: { Authorization: `Bearer ${await getToken()}` },
+        });
+        setPurchases(data.purchases);
+      } catch (error) {
+        console.error('Error loading purchases:', error);
+        setFailed(true);
+      }
+    })();
+  }, [isSignedIn, getToken]);
+
+  const message =
+    isLoaded && !isSignedIn
+      ? 'Sign in to see the books you have bought.'
+      : failed
+        ? 'We could not load your books. Please try again.'
+        : !purchases
+          ? 'Loading…'
+          : purchases.length === 0
+            ? 'You have not bought any books yet. Open a project and choose View PDF to get one.'
+            : null;
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header isSignedIn={isSignedIn ?? false} />
+      <main className="mx-auto max-w-3xl px-4 pb-12 pt-28">
+        <h1 className="mb-1 text-2xl font-bold">Your Books</h1>
+        <p className="mb-6 text-gray-600">Books you have paid for. You can download them again at any time.</p>
+        {message ? (
+          <p className="rounded-lg border bg-white p-6 text-gray-600">{message}</p>
+        ) : (
+          <ul className="space-y-3">
+            {purchases!.map(({ orderId, projectId, projectName, amount, paidAt }) => (
+              <li key={orderId} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-white p-4">
+                <div className="min-w-0">
+                  <p className="break-words font-semibold">{projectName ?? 'Deleted book'}</p>
+                  <p className="text-sm text-gray-600">
+                    ₹{amount / 100} · {new Date(paidAt).toLocaleDateString()}
+                  </p>
                 </div>
-            </div>
-        </div>
-    );
+                {projectName !== null && (
+                  <Link href={`/download/${projectId}`} className="rounded-md bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700">
+                    Download PDF
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+    </div>
+  );
 }

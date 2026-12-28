@@ -352,6 +352,14 @@ test("book data and payments are limited to the owner", async () => {
   assert.equal(pdf.status, 200);
   assert.equal(pdf.headers.get("content-type"), "application/pdf");
   assert.equal(pdf.data.toString(), "%PDF-docraptor");
+
+  // Only what was really paid for is listed, and only to the buyer
+  assert.equal((await call("GET", "/api/purchases")).status, 401);
+  const purchasesOf = async (token) => (await call("GET", "/api/purchases", { token })).data.purchases;
+  const [bought, ...others] = (await purchasesOf(alice)).filter(({ projectId }) => [book, second].includes(projectId));
+  assert.deepEqual([bought.projectId, bought.orderId, bought.amount, others.length], [book, orderId, 9900, 0]);
+  assert.equal(typeof bought.projectName, "string");
+  assert.ok(!(await purchasesOf(mallory)).some(({ projectId }) => projectId === book));
 });
 
 test("uploads cannot be abused", async () => {
@@ -471,6 +479,7 @@ test("contributor details and emails stay with their own book", async () => {
   const mail = JSON.parse(log.match(/STUB email (.*)/)[1]);
   assert.equal(mail.to, "sam@example.com");
   assert.ok(mail.subject.includes("Gran's book"));
+  assert.ok(mail.html.includes("Gran&#39;s book"), "the book's name is escaped");
   assert.ok(!log.includes("victim@example.com"));
   await send({ contributionId });
   await send({ contributionId });

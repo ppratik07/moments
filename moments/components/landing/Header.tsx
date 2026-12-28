@@ -65,9 +65,6 @@ export const Header: React.FC<HeaderProps> = ({ isSignedIn }) => {
                 <a href="#occasions" className="text-sm font-medium hover:text-primary transition-colors">
                   Occasions
                 </a>
-                <a href="#testimonials" className="text-sm font-medium hover:text-primary transition-colors">
-                  Testimonials
-                </a>
                 {isSignedIn ? (
                   <UserButton afterSignOutUrl="/" />
                 ) : (
@@ -121,13 +118,6 @@ export const Header: React.FC<HeaderProps> = ({ isSignedIn }) => {
               onClick={() => setIsMenuOpen(false)}
             >
               Occasions
-            </a>
-            <a
-              href="#testimonials"
-              className="text-lg font-medium py-2 hover:text-primary transition-colors"
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Testimonials
             </a>
             <div className="flex flex-col space-y-4 pt-4">
               {isSignedIn ? (

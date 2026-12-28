@@ -1,6 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import { clerkClient } from "@clerk/clerk-sdk-node";
 import dotenv from "dotenv";
 dotenv.config();
 

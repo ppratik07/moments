@@ -4,7 +4,6 @@ import { StitchHeroSection } from './StitchHeroSection';
 import { StitchHowItWorksSection } from './StitchHowItWorksSection';
 import { StitchFeaturesSection } from './StitchFeaturesSection';
 import { StitchOccasionsSection } from './StitchOccasionsSection';
-import { StitchTestimonialsSection } from './StitchTestimonialsSection';
 import { StitchCtaSection } from './StitchCtaSection';
 import { StitchFooterSection } from './StitchFooterSection';
 
@@ -18,7 +17,6 @@ export function StitchLandingPage() {
           <StitchHowItWorksSection />
           <StitchFeaturesSection />
           <StitchOccasionsSection />
-          <StitchTestimonialsSection />
           <StitchCtaSection />
         </div>
       </main>

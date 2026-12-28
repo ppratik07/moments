@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { STITCH_IMAGES } from '@/lib/stitch/images';
+import { PDF_PRICE } from '@/utils/site';
 import { MaterialSymbol } from './MaterialSymbol';
 
 export function StitchHeroSection() {
@@ -16,7 +17,7 @@ export function StitchHeroSection() {
             <div className="inline-flex items-center gap-1.5 bg-[var(--color-surface-container-high)] px-3 py-1.5 rounded-full w-fit">
               <span className="w-2 h-2 rounded-full bg-[var(--color-primary)] animate-pulse" />
               <span className="font-label-eyebrow uppercase text-[var(--color-primary)] tracking-wider">
-                The #1 Group Keepsake Platform • Over 65,000 Milestone Stories Bound
+                One link. Everyone’s memories. One book.
               </span>
             </div>
 
@@ -26,7 +27,7 @@ export function StitchHeroSection() {
             </h1>
 
             <p className="font-body-lg text-[var(--color-on-surface-variant)] max-w-xl">
-              MemoryLane lets you invite friends, family, and colleagues from across the globe to contribute heartfelt photos, audio notes, and written memories into an heirloom keepsake book for life&apos;s unforgettable moments.
+              Share one link with friends, family and colleagues. They add photos and messages without signing up, and you get a finished memory book to download as a PDF.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -43,14 +44,14 @@ export function StitchHeroSection() {
                 className="inline-flex items-center gap-1.5 bg-[var(--color-surface-container-low)] text-[var(--color-on-surface)] font-label-lg px-5 py-3 rounded-lg hover:bg-[var(--color-surface-container-high)] transition-all duration-300"
               >
                 <MaterialSymbol name="menu_book" className="text-[18px] text-[var(--color-secondary)]" />
-                <span>See Examples</span>
+                <span>See Occasions</span>
               </a>
             </div>
 
             <div className="flex items-center gap-2 pt-1 text-[var(--color-on-surface-variant)]">
               <MaterialSymbol name="verified" className="text-[16px] text-[var(--color-secondary)]" />
               <span className="font-body-sm">
-                No design skills required • Easy to share via link • Free instant PDF & optional hardcover print
+                Free to create and collect • No sign-up for guests • {PDF_PRICE} to download the PDF
               </span>
             </div>
           </div>
@@ -103,7 +104,7 @@ export function StitchHeroSection() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between text-[var(--color-on-surface-variant)] font-label-md">
-                    <span>Archival 170gsm Silk</span>
+                    <span>Made by 15 people</span>
                     <MaterialSymbol name="auto_stories" className="text-[16px] text-[var(--color-primary)]" />
                   </div>
                 </div>
@@ -130,7 +131,7 @@ export function StitchHeroSection() {
                 </div>
                 <div className="flex flex-col">
                   <span className="font-label-lg text-[var(--color-on-surface)]">32 keepsake pages</span>
-                  <span className="font-body-sm text-[11px] text-[var(--color-on-surface-variant)] leading-none">Museum-grade lay-flat binding</span>
+                  <span className="font-body-sm text-[11px] text-[var(--color-on-surface-variant)] leading-none">Ready to download as a PDF</span>
                 </div>
               </div>
 

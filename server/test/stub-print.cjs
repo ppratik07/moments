@@ -12,8 +12,8 @@ axios.get = (url, ...rest) =>
 const realFetch = global.fetch;
 global.fetch = (url, options) => {
   if (!String(url).includes("api.resend.com")) return realFetch(url, options);
-  const { to, subject } = JSON.parse(options.body);
-  console.log("STUB email " + JSON.stringify({ to, subject }));
+  const { to, subject, html } = JSON.parse(options.body);
+  console.log("STUB email " + JSON.stringify({ to, subject, html }));
   return Promise.resolve(Response.json({ id: "email" }));
 };
 

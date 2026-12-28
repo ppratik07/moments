@@ -4,6 +4,8 @@ import { FileText, User, Image as ImageIcon, AlertCircle, CreditCard, Shield, Ma
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { SupportContact } from "@/components/SupportContact";
+import { PDF_PRICE } from "@/utils/site";
 export default function TermsPage() {
    const { isSignedIn } = useCurrentUser();
 
@@ -20,7 +22,7 @@ export default function TermsPage() {
             </h1>
           </div>
           <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Welcome to <span className="font-semibold text-gray-900">Moments</span> (also referred to as &ldquo;MemoryLane&rdquo; in some project files). These Terms and Conditions (&ldquo;Terms&rdquo;) govern your access to and use of our collaborative photo book creator service. By using the Service, you agree to these Terms.
+            Welcome to <span className="font-semibold text-gray-900">MemoryLane</span>. These Terms and Conditions (&ldquo;Terms&rdquo;) govern your access to and use of our collaborative photo book creator service. By using the Service, you agree to these Terms.
           </p>
         </section>
 
@@ -31,7 +33,7 @@ export default function TermsPage() {
             <span>Acceptance of Terms</span>
           </h2>
           <p className="text-gray-600 dark:text-gray-300">
-            By accessing or using the Moments website, web application, or any related services (collectively, the &ldquo;Service&rdquo;), you confirm that you have read, understood, and agree to be bound by these Terms, our Privacy Policy, and any applicable additional terms. If you do not agree, you must not use the Service. Use of the Service is at your own risk.
+            By accessing or using the MemoryLane website, web application, or any related services (collectively, the &ldquo;Service&rdquo;), you confirm that you have read, understood, and agree to be bound by these Terms, our Privacy Policy, and any applicable additional terms. If you do not agree, you must not use the Service. Use of the Service is at your own risk.
           </p>
         </section>
 
@@ -74,7 +76,7 @@ export default function TermsPage() {
               />
               <ContentCard
                 title="License Grant"
-                desc="By uploading User Content, you grant Moments and our affiliates a worldwide, non-exclusive, royalty-free, sublicensable license to host, store, display, reproduce, and distribute it solely to provide and improve the Service (e.g., for previews, PDF generation, and collaboration)."
+                desc="By uploading User Content, you grant MemoryLane and our affiliates a worldwide, non-exclusive, royalty-free, sublicensable license to host, store, display, reproduce, and distribute it solely to provide and improve the Service (e.g., for previews, PDF generation, and collaboration)."
               />
               <ContentCard className="md:col-span-2"
                 title="Responsibilities"
@@ -109,10 +111,10 @@ export default function TermsPage() {
             <span>Service Features and Third-Party Services</span>
           </h2>
           <p className="text-gray-600 dark:text-gray-300">
-            The Service allows project creation, collaborative contributions, image uploads, customizable layouts, live previews, PDF downloads for printing, dashboard management, and chat support via Tawk.to. We may update features at any time.
+            The Service allows project creation, collaborative contributions, image uploads, customizable layouts, live previews, PDF downloads, and a dashboard to manage your books. We do not print or ship books. We may update features at any time.
           </p>
           <p className="text-gray-600 dark:text-gray-300">
-            The Service integrates third-party providers (e.g., Clerk for authentication, R2/AWS for storage, Tawk.to for chat). Your use is subject to their terms, and we are not responsible for their services.
+            The Service integrates third-party providers (e.g., Clerk for sign-in, Razorpay for payments, DocRaptor for creating PDFs, and cloud storage for photos). Your use is subject to their terms, and we are not responsible for their services.
           </p>
         </section>
 
@@ -124,11 +126,12 @@ export default function TermsPage() {
           </h2>
           <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-4">
             <p className="text-gray-600 dark:text-gray-300">
-              The core Service is currently free, but we may introduce paid features, subscriptions, or printing integrations in the future. Any payments will be processed securely via third-party processors, subject to their terms.
+              Creating a book and collecting contributions is free. Downloading a finished book as a PDF costs {PDF_PRICE} per book, paid once. The price is shown before you pay. Payments are processed by Razorpay, subject to its terms.
             </p>
             <ul className="list-disc pl-6 space-y-1 text-gray-600 dark:text-gray-300 text-sm">
               <li>All purchases are final and non-refundable, except as required by law.</li>
-              <li>You authorize recurring billing for subscriptions; cancel anytime via your account.</li>
+              <li>There are no subscriptions or recurring charges.</li>
+              <li>You are buying a digital file. No printed book is included.</li>
               <li>We are not responsible for transaction errors or disputes—contact the processor directly.</li>
             </ul>
           </div>
@@ -143,7 +146,7 @@ export default function TermsPage() {
           <div className="grid md:grid-cols-2 gap-6">
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">By You</h3>
-              <p className="text-gray-600 dark:text-gray-300 text-sm">You may stop using the Service and delete your account at any time via the dashboard. This will remove your projects and data, subject to our retention policies.</p>
+              <p className="text-gray-600 dark:text-gray-300 text-sm">You may stop using the Service at any time. You can delete your books from the dashboard, and contact us to have your account deleted.</p>
             </div>
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">By Us</h3>
@@ -162,11 +165,11 @@ export default function TermsPage() {
             </div>
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Limitation of Liability</h3>
-              <p className="text-gray-600 dark:text-gray-300 text-sm">To the maximum extent permitted by law, Moments and our affiliates shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including loss of data or profits, arising from your use of the Service.</p>
+              <p className="text-gray-600 dark:text-gray-300 text-sm">To the maximum extent permitted by law, MemoryLane and our affiliates shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including loss of data or profits, arising from your use of the Service.</p>
             </div>
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Indemnification</h3>
-              <p className="text-gray-600 dark:text-gray-300 text-sm">You agree to indemnify and hold harmless Moments from any claims, losses, or damages arising from your User Content, violations of these Terms, or infringement of third-party rights.</p>
+              <p className="text-gray-600 dark:text-gray-300 text-sm">You agree to indemnify and hold harmless MemoryLane from any claims, losses, or damages arising from your User Content, violations of these Terms, or infringement of third-party rights.</p>
             </div>
           </div>
         </section>
@@ -181,7 +184,7 @@ export default function TermsPage() {
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Governing Law</h3>
               <p className="text-gray-600 dark:text-gray-300 text-sm">
-                These Terms are governed by the laws of [Your Jurisdiction, e.g., the State of Delaware, USA], without regard to conflict of laws principles. Any disputes shall be resolved exclusively in the courts of [Your Jurisdiction].
+                These Terms are governed by the laws of the place where MemoryLane is established. Nothing in them takes away rights you have as a consumer under the laws of the country where you live.
               </p>
             </div>
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
@@ -201,7 +204,7 @@ export default function TermsPage() {
           </h2>
           <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
             <p className="text-gray-600 dark:text-gray-300">
-                If you have questions about these Terms, please contact us at <a href="#" className="text-gray-900 hover:underline">support@moments.com</a>.
+                If you have questions about these Terms, please contact us at <SupportContact />.
             </p>
           </div>
           

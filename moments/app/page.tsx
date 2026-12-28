@@ -1,8 +1,9 @@
 import { LandingPage } from "@/components/landing/LandingPage";
 import type { Metadata } from "next";
+import { PDF_PRICE_PAISE, SITE_URL } from "@/utils/site";
 
 export const metadata: Metadata = {
-  title: "Home",
+  title: { absolute: "MemoryLane: Everyone’s Memories in One Book" },
   description: "Create beautiful collaborative memory books with friends and family. Collect photos, messages, and special moments for birthdays, weddings, anniversaries, and more.",
   alternates: {
     canonical: "/",
@@ -20,13 +21,9 @@ export default function Home() {
     "operatingSystem": "Any",
     "offers": {
       "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.8",
-      "ratingCount": "100"
+      "description": "One finished book as a PDF",
+      "price": String(PDF_PRICE_PAISE / 100),
+      "priceCurrency": "INR"
     },
     "featureList": [
       "Collaborative memory collection",
@@ -41,14 +38,8 @@ export default function Home() {
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": "MemoryLane",
-    "url": process.env.NEXT_PUBLIC_SITE_URL || "https://yourdomain.com",
-    "logo": `${process.env.NEXT_PUBLIC_SITE_URL || "https://yourdomain.com"}/logo.png`,
-    "sameAs": [
-      // Add your social media links here
-      "https://facebook.com/memorylane",
-      "https://twitter.com/memorylane",
-      "https://instagram.com/memorylane"
-    ]
+    "url": SITE_URL,
+    "logo": `${SITE_URL}/web-app-manifest-512x512.png`
   };
 
   return (

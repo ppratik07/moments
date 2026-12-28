@@ -57,7 +57,7 @@ const FailurePageContent = () => {
 
   const handleRetryPayment = () => {
     if (project_id) {
-      router.push(`/dashboard/${project_id}`);
+      router.push(`/project/${project_id}`);
     } else {
       router.push('/');
     }

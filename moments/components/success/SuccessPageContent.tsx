@@ -13,14 +13,6 @@ interface orderDetails {
   project_id: string;
   amount: number;
   status: string;
-  shipping_address?: {
-    name: string;
-    line1: string;
-    city: string;
-    state: string;
-    postal_code: string;
-    country: string;
-  };
 }
 
 const SuccessPageContent = () => {
@@ -28,7 +20,6 @@ const SuccessPageContent = () => {
   const searchParams = useSearchParams();
   const { isSignedIn, getToken } = useAuth();
   const [orderDetails, setOrderDetails] = useState<orderDetails | null>(null);
-  const [printStatus, setPrintStatus] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,16 +45,6 @@ const SuccessPageContent = () => {
           headers: { Authorization: `Bearer ${token}` },
         });
         setOrderDetails(response.data);
-
-        // Step 2: Trigger print job via backend
-        const printResponse = await axios.post(
-          `${HTTP_BACKEND}/api/print/${project_id}`,
-          { order_id },
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
-        setPrintStatus(`Print job created successfully! Job ID: ${printResponse.data.print_job_id}`);
       } catch (err) {
         console.error('Error fetching order details:', err);
         setError('Failed to load order details');
@@ -73,10 +54,10 @@ const SuccessPageContent = () => {
     };
 
     fetchOrderDetails();
-  }, [order_id, isSignedIn, getToken, project_id]);
+  }, [order_id, isSignedIn, getToken]);
 
-  const handleReturnToDashboard = () => {
-    router.push(project_id ? `/dashboard/${project_id}` : '/');
+  const handleContinue = () => {
+    router.push(project_id ? `/download/${project_id}` : '/dashboard');
   };
 
   if (isLoading) {
@@ -102,9 +83,9 @@ const SuccessPageContent = () => {
         {project_id && <Sidebar projectId={project_id} />}
         <div className="flex-1 ml-0 md:ml-[2rem] p-6">
           <div className="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-8 mt-10">
-            <h1 className="text-3xl font-bold text-gray-800 mb-4 text-center">Order Confirmed!</h1>
+            <h1 className="text-3xl font-bold text-gray-800 mb-4 text-center">Payment received!</h1>
             <p className="text-lg text-gray-600 mb-6 text-center">
-              Thank you for your purchase. Your Memory Lane book has been successfully ordered and is being prepared for printing.
+              Thank you for your purchase. Your book is ready to download as a PDF.
             </p>
 
             {orderDetails ? (
@@ -130,18 +111,12 @@ const SuccessPageContent = () => {
               <p className="text-gray-500 mb-8 text-center">Order details are being processed...</p>
             )}
 
-            {printStatus ? (
-              <p className="text-green-600 mb-8 text-center">{printStatus}</p>
-            ) : (
-              <p className="text-gray-500 mb-8 text-center">Initiating print job...</p>
-            )}
-
             <div className="flex justify-center">
               <Button
-                onClick={handleReturnToDashboard}
+                onClick={handleContinue}
                 className="px-6 py-2 text-white bg-blue-600 rounded hover:bg-blue-700"
               >
-                Return to Dashboard
+                {project_id ? 'Download PDF' : 'Go to Dashboard'}
               </Button>
             </div>
           </div>

@@ -10,8 +10,8 @@ const occasions = [
     badge: '30th • 50th • 70th • 80th',
     title: 'Milestone Birthdays',
     description:
-      'Surprise them with tributes from friends across four decades before the big party. A present that outshines every store-bought gift.',
-    cta: 'Explore Birthday Prompts',
+      'Surprise them with photos and messages from friends across the decades, ready before the big party.',
+    cta: 'Start a Birthday Book',
   },
   {
     image: STITCH_IMAGES.occasionWedding,
@@ -20,7 +20,7 @@ const occasions = [
     title: 'Weddings & Anniversaries',
     description:
       'A timeless alternative to hurried guest books. Gather candid photos and deep marriage wisdom from family near and far.',
-    cta: 'Explore Wedding Books',
+    cta: 'Start a Wedding Book',
   },
   {
     image: STITCH_IMAGES.occasionRetirement,
@@ -29,7 +29,7 @@ const occasions = [
     title: 'Retirement & Farewells',
     description:
       'Honor decades of mentorship with warm memories and best wishes from colleagues worldwide before they embark on their next adventure.',
-    cta: 'Explore Retirement Prompts',
+    cta: 'Start a Farewell Book',
   },
   {
     image: STITCH_IMAGES.occasionBaby,
@@ -38,7 +38,7 @@ const occasions = [
     title: 'Baby Milestones',
     description:
       'Welcome new life with loving blessings, first-year predictions, and heartfelt letters from grandparents and aunties to read when grown.',
-    cta: 'Explore Baby Books',
+    cta: 'Start a Baby Book',
   },
   {
     image: STITCH_IMAGES.occasionMemorial,
@@ -46,8 +46,8 @@ const occasions = [
     badge: 'Memorial • Legacy Keepsake',
     title: 'Celebration of Life',
     description:
-      'Preserve cherished lore, laughter, and generational legacy in an eternal heirloom book that comforts the family forever.',
-    cta: 'Explore Memorial Prompts',
+      'Preserve cherished lore, laughter, and generational legacy in one book the family can return to.',
+    cta: 'Start a Memorial Book',
   },
   {
     image: STITCH_IMAGES.occasionMoving,
@@ -56,7 +56,7 @@ const occasions = [
     title: 'Moving Away & Friends',
     description:
       'Keep home close with favorite neighborhood memories, shared inside jokes, and warm parting wishes from friends across town.',
-    cta: 'Explore Friendship Books',
+    cta: 'Start a Friendship Book',
   },
 ];
 
@@ -68,7 +68,7 @@ export function StitchOccasionsSection() {
           <span className="font-label-eyebrow uppercase text-[var(--color-secondary)] tracking-widest">EVERY MILESTONE DESERVES A KEEPSAKE</span>
           <h2 className="font-headline-lg text-[var(--color-on-surface)]">Crafted for Life&apos;s Unforgettable Chapters</h2>
           <p className="font-body-md text-[var(--color-on-surface-variant)]">
-            Explore tailor-made keepsake editions curated with thoughtful prompts for every milestone moment.
+            A few of the moments people can mark together. Your book works for any other occasion too.
           </p>
         </div>
 

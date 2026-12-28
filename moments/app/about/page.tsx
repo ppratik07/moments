@@ -29,7 +29,7 @@ export default function AboutPage() {
           </h2>
           <p className="text-gray-600 dark:text-gray-300">
             Memories often end up scattered across chats, emails, and social
-            media. Moments brings them together in one place — easy to use,
+            media. MemoryLane brings them together in one place — easy to use,
             collaborative, and meaningful. It’s the perfect gift for birthdays,
             weddings, retirements, or any special occasion.
           </p>
@@ -58,13 +58,13 @@ export default function AboutPage() {
             />
             <FeatureCard
               icon={<Download className="w-6 h-6 text-indigo-600" />}
-              title="Download & Print"
-              desc="Export your book as a high-quality PDF ready for printing."
+              title="Download as a PDF"
+              desc="Download the finished book as a PDF to share or keep."
             />
             <FeatureCard
               icon={<Shield className="w-6 h-6 text-indigo-600" />}
               title="Privacy & Security"
-              desc="Your memories stay private and secure with full access control."
+              desc="Only you can open the finished book from your account."
             />
           </div>
         </section>

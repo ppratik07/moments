@@ -1,4 +1,5 @@
 import { MaterialSymbol } from './MaterialSymbol';
+import { PDF_PRICE } from '@/utils/site';
 
 const steps = [
   {
@@ -6,12 +7,12 @@ const steps = [
     icon: 'send',
     title: 'Invite Contributors',
     description:
-      'Share your private keepsake link via 1-click text, email batch, or instant WhatsApp invite. Set an optional deadline for contributions.',
+      'Copy your book’s link and send it by text, email or any chat app. You can set a deadline for contributions.',
     mock: (
       <div className="bg-[var(--color-surface-container)] rounded-lg p-1.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 truncate">
           <MaterialSymbol name="link" className="text-[16px] text-[var(--color-primary)] shrink-0" />
-          <span className="font-body-sm text-[var(--color-on-surface)] truncate">memorylane.studio/dads-70th</span>
+          <span className="font-body-sm text-[var(--color-on-surface)] truncate">Dad’s 70th: your book link</span>
         </div>
         <span className="bg-[var(--color-surface)] px-1.5 py-1 rounded text-[var(--color-primary)] font-label-md shrink-0">Copy Link</span>
       </div>
@@ -23,14 +24,14 @@ const steps = [
     icon: 'add_a_photo',
     title: 'Collect Photos & Messages',
     description:
-      'Zero barrier to entry. Friends tap the link, answer thoughtful prompts, attach candid memories, and submit in seconds without a password.',
+      'Friends open the link, choose a layout, and add their photos and words. They don’t need an account or a password.',
     mock: (
       <div className="bg-[var(--color-surface-container)] rounded-lg p-1.5 flex flex-col gap-1">
         <div className="flex items-center justify-between">
-          <span className="font-label-md text-[11px] text-[var(--color-secondary)] uppercase font-bold">Prompt 1 of 3</span>
+          <span className="font-label-md text-[11px] text-[var(--color-secondary)] uppercase font-bold">New page</span>
           <span className="font-body-sm text-[11px] text-[var(--color-on-surface-variant)]">No account needed</span>
         </div>
-        <p className="font-title-editorial italic text-[var(--color-on-surface)]">&ldquo;What is your favorite memory of Arthur?&rdquo;</p>
+        <p className="font-title-editorial italic text-[var(--color-on-surface)]">&ldquo;My favorite memory of Arthur is...&rdquo;</p>
       </div>
     ),
     badgeClass: 'bg-[var(--color-secondary)]/10 text-[var(--color-secondary)]',
@@ -38,14 +39,14 @@ const steps = [
   {
     num: '03',
     icon: 'menu_book',
-    title: 'Preview, PDF & Print',
+    title: 'Preview & Download',
     description:
-      'Enjoy an interactive digital flip-book preview, rearrange spreads effortlessly, download high-res PDF instantly, or order museum-grade hardcovers.',
+      `Flip through the book on screen, put the pages in order, then download the PDF for ${PDF_PRICE}.`,
     mock: (
       <div className="bg-[var(--color-surface-container)] rounded-lg p-1.5 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <MaterialSymbol name="verified_user" className="text-[var(--color-primary)] text-[18px]" />
-          <span className="font-body-sm text-[var(--color-on-surface)] font-medium">Digital PDF + Hardcover</span>
+          <span className="font-body-sm text-[var(--color-on-surface)] font-medium">Your book as a PDF</span>
         </div>
         <span className="font-label-md text-[var(--color-primary)] font-bold">Ready</span>
       </div>

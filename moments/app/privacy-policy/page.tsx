@@ -4,6 +4,7 @@ import { Shield, User, Image as ImageIcon, Settings, Mail } from "lucide-react";
 import { Footer } from "@/components/landing/Footer";
 import { Header } from "@/components/landing/Header";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { SupportContact } from "@/components/SupportContact";
 export default function PrivacyPolicyPage() {
 
   const { isSignedIn } = useCurrentUser();
@@ -21,7 +22,7 @@ export default function PrivacyPolicyPage() {
             </h1>
           </div>
           <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            At <span className="font-semibold text-gray-900">Moments</span> (also referred to as &ldquo;MemoryLane&rdquo; in some project files), we are committed to protecting your privacy. This policy explains how we collect, use, and safeguard your information.
+            At <span className="font-semibold text-gray-900">MemoryLane</span>, we are committed to protecting your privacy. This policy explains how we collect, use, and safeguard your information.
           </p>
         </section>
 
@@ -32,7 +33,7 @@ export default function PrivacyPolicyPage() {
             <span>Introduction</span>
           </h2>
           <p className="text-gray-600 dark:text-gray-300">
-            Moments is a collaborative photo book creator that allows users to build personalized keepsakes for special occasions. We collect information to provide secure authentication, enable project collaboration, handle image uploads, generate previews and PDFs, and offer support via integrated chat. This Privacy Policy applies to our website, web application, and related services.
+            MemoryLane is a collaborative photo book creator that allows users to build personalized keepsakes for special occasions. We collect information to provide secure authentication, enable project collaboration, handle image uploads, generate previews and PDFs, and offer support via integrated chat. This Privacy Policy applies to our website, web application, and related services.
           </p>
         </section>
 
@@ -56,7 +57,7 @@ export default function PrivacyPolicyPage() {
             <DataCard
               icon={<Settings className="w-6 h-6 text-gray-900" />}
               title="Usage & Device Data"
-              desc="Analytics events, device identifiers, IP addresses, browser types, and performance metrics to improve our service and user experience."
+              desc="IP addresses, browser and device types, and page speed measurements, used to keep the service working and safe."
             />
             <DataCard
               icon={<Mail className="w-6 h-6 text-gray-900" />}
@@ -73,12 +74,12 @@ export default function PrivacyPolicyPage() {
             <span>How We Use Your Information</span>
           </h2>
           <div className="space-y-4">
-            <UseCard desc="Providing and improving core features like project creation, collaborative contributions, image uploads, customizable layouts, live previews, and PDF generation for download and printing." />
+            <UseCard desc="Providing and improving core features like project creation, collaborative contributions, image uploads, customizable layouts, live previews, and PDF generation." />
             <UseCard desc="Authentication, account management, and access control using Clerk to ensure secure sign-ups, logins, and dashboard access." />
             <UseCard desc="Storing and processing uploaded images and project data in secure object storage (R2/AWS) to enable collaboration and exports." />
             <UseCard desc="Communicating with you about your account, projects, orders, support requests via email or Tawk.to chat." />
             <UseCard desc="Enhancing security, preventing fraud, complying with legal obligations, and analyzing usage to refine the product." />
-            <UseCard desc="Sending optional notifications about project updates or new features, with opt-out options in your account settings." />
+            <UseCard desc="Sending news about promotions and events, only to contributors who tick the box asking for it." />
           </div>
         </section>
 
@@ -106,18 +107,43 @@ export default function PrivacyPolicyPage() {
                 <tr>
                   <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">R2 / AWS</td>
                   <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Image & File Storage</td>
-                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Uploaded photos and PDFs</td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Uploaded photos</td>
                 </tr>
                 <tr>
                   <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">Tawk.to</td>
                   <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Live Chat Support</td>
                   <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Chat messages, IP address</td>
                 </tr>
+                <tr>
+                  <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">Razorpay</td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Payments</td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Payment details you enter at checkout, order amount</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">DocRaptor</td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Creating the PDF</td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">The contents of the book, including photos, messages and names</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">Resend</td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Sending emails</td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Contributor’s email address and the book’s name</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">Microsoft Azure OpenAI</td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Optional writing and arranging help, when it is available and someone chooses to use it</td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">The words and photos needed for that request</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">Vercel Speed Insights</td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Page speed measurements</td>
+                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">Page address, device and browser type</td>
+                </tr>
               </tbody>
             </table>
           </div>
           <p className="mt-4 text-sm text-gray-600 dark:text-gray-300">
-            These providers process data on our behalf under strict contracts and do not use it for their own purposes. We do not sell your data to third parties.
+            Each provider handles data under its own terms and privacy policy. We do not sell your data.
           </p>
         </section>
 
@@ -131,19 +157,19 @@ export default function PrivacyPolicyPage() {
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Storage</h3>
               <p className="text-gray-600 dark:text-gray-300 text-sm">
-                Your images, projects, and data are stored securely in configurable object storage (R2/AWS) with encryption at rest and in transit.
+                Your images, projects, and data are stored with cloud hosting and storage providers, and sent over encrypted connections.
               </p>
             </div>
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Security</h3>
               <p className="text-gray-600 dark:text-gray-300 text-sm">
-                We use industry-standard safeguards, including HTTPS, access controls, and regular audits. However, no online service is 100% secure—use strong passwords and review project sharing settings.
+                We use industry-standard safeguards, including HTTPS and access controls. However, no online service is 100% secure—use strong passwords and review project sharing settings.
               </p>
             </div>
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 md:col-span-2">
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Retention</h3>
               <p className="text-gray-600 dark:text-gray-300 text-sm">
-                We retain your data only as long as needed to provide the service or as required by law (e.g., 30 days after project completion for inactive data). You can request deletion of your account and data at any time via support.
+                We keep your data while your account or book exists, or as long as the law requires. You can delete a book from your dashboard, and request deletion of your account and data at any time by contacting us.
               </p>
             </div>
           </div>
@@ -156,11 +182,10 @@ export default function PrivacyPolicyPage() {
             <span>Cookies & Tracking</span>
           </h2>
           <p className="text-gray-600 dark:text-gray-300">
-            We use essential cookies for functionality (e.g., session management) and optional analytics cookies to understand usage patterns. You can manage preferences in your browser settings. Third-party services like Tawk.to may set their own cookies for chat functionality.
+            We use essential cookies for functionality (e.g., session management) and do not use advertising cookies. You can manage preferences in your browser settings. Third-party services like Tawk.to may set their own cookies for chat functionality.
           </p>
           <ul className="list-disc pl-6 space-y-1 text-gray-600 dark:text-gray-300 text-sm">
             <li>Essential: Required for authentication and core features.</li>
-            <li>Analytics: Aggregated data to improve the app (opt-out available).</li>
             <li>Third-Party: From services like Clerk and Tawk.to.</li>
           </ul>
         </section>
@@ -178,7 +203,7 @@ export default function PrivacyPolicyPage() {
             </div>
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Deletion & Opt-Out</h3>
-              <p className="text-gray-600 dark:text-gray-300 text-sm">Request data deletion or unsubscribe from emails through support or account settings.</p>
+              <p className="text-gray-600 dark:text-gray-300 text-sm">Contact us to have your data deleted or to stop receiving emails.</p>
             </div>
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 md:col-span-2">
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Legal Rights</h3>
@@ -196,13 +221,13 @@ export default function PrivacyPolicyPage() {
             <div>
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Children</h3>
               <p className="text-gray-600 dark:text-gray-300 text-sm">
-                Moments is not intended for children under 13 (or 16 in some regions). We do not knowingly collect data from children without verifiable parental consent.
+                MemoryLane is not intended for children under 13 (or 16 in some regions). We do not knowingly collect data from children without verifiable parental consent.
               </p>
             </div>
             <div>
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">International Data Transfers</h3>
               <p className="text-gray-600 dark:text-gray-300 text-sm">
-                Data may be transferred to and processed in the US or other countries via third-party providers. We ensure adequate protections (e.g., Standard Contractual Clauses) for such transfers.
+                Data may be transferred to and processed in the US or other countries via third-party providers. The providers we use are listed above.
               </p>
             </div>
           </div>
@@ -224,7 +249,7 @@ export default function PrivacyPolicyPage() {
             <div className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
               <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">Contact Us</h3>
               <p className="text-gray-600 dark:text-gray-300 text-sm">
-                Questions? Email us at <a href="#" className="text-gray-900 hover:underline">support@moments.com</a>.
+                Questions? Email us at <SupportContact />.
               </p>
             </div>
           </div>

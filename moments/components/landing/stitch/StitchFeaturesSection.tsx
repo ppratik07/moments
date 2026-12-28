@@ -3,27 +3,27 @@ import { MaterialSymbol } from './MaterialSymbol';
 const features = [
   {
     icon: 'grid_view',
-    title: 'Multiple Layout Options',
+    title: 'Layouts for Every Page',
     description:
-      'Pre-built editorial magazine and storybook spreads that auto-balance photos and long-form tributes without messy formatting headaches.',
+      'Contributors pick a layout for their photos and words. You can change the order and layout of any page before you download.',
   },
   {
     icon: 'groups',
-    title: 'Unlimited Contributors',
+    title: 'No Contributor Limit',
     description:
-      'Gather 5 or 500 loved ones seamlessly. Everyone receives their own dedicated prompt canvas without overlapping or clutter.',
+      'Invite five people or the whole office. Everyone uses the same link and adds their own pages.',
   },
   {
-    icon: 'auto_awesome',
-    title: 'Occasion Templates',
+    icon: 'photo_camera',
+    title: 'Photo Booth',
     description:
-      'Tailored prompt banks and aesthetic themes crafted specifically for milestone birthdays, retirements, anniversaries, and memorial celebrations.',
+      'Put a QR code on the table and guests can take a photo, pick a frame or filter, and add it straight to the book.',
   },
   {
     icon: 'lock',
-    title: 'Private & Secure',
+    title: 'Shared by Link',
     description:
-      'Private invite-only access codes, SSL encrypted uploads, and strict personal privacy with zero advertisements or data selling.',
+      'Only you can open the finished book from your account. There are no adverts, and we do not sell your data.',
   },
 ];
 
@@ -33,9 +33,9 @@ export function StitchFeaturesSection() {
       <div className="max-w-7xl mx-auto flex flex-col gap-10 lg:gap-12">
         <div className="flex flex-col items-center text-center gap-1.5 max-w-2xl mx-auto">
           <span className="font-label-eyebrow uppercase text-[var(--color-secondary)] tracking-widest">BUILT FOR MEANINGFUL TRIBUTES</span>
-          <h2 className="font-headline-lg text-[var(--color-on-surface)]">Everything You Need to Create an Heirloom</h2>
+          <h2 className="font-headline-lg text-[var(--color-on-surface)]">Everything You Need to Make the Book</h2>
           <p className="font-body-md text-[var(--color-on-surface-variant)]">
-            Carefully tuned features that make collecting from 5 to 500 people frictionless and beautifully structured.
+            Collect photos and messages from everyone, then arrange them into one book.
           </p>
         </div>
 

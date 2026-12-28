@@ -9,7 +9,6 @@ const navLinks = [
   { href: '#how-it-works', label: 'How It Works' },
   { href: '#features', label: 'Features' },
   { href: '#occasions', label: 'Occasions' },
-  { href: '#testimonials', label: 'Testimonials' },
 ];
 
 export function StitchHeader() {

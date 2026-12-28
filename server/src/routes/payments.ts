@@ -204,6 +204,36 @@ export function createPaymentsRouter(prisma: PrismaClient): Router {
     }
   );
 
+  /** The books this person has paid for, newest first, one entry per book. */
+  router.get("/api/purchases", authMiddleware, async (req: Request, res: Response): Promise<any> => {
+    try {
+      const payments = await prisma.payment.findMany({
+        where: { userId: req.userId, verified: true },
+        orderBy: { createdAt: "desc" },
+        distinct: ["project_id"],
+        select: { orderId: true, project_id: true, amount: true, createdAt: true },
+      });
+      const projects = await prisma.loginUser.findMany({
+        where: { id: { in: payments.map((payment) => payment.project_id) }, userId: req.userId },
+        select: { id: true, projectName: true },
+      });
+      const names = new Map(projects.map((project) => [project.id, project.projectName]));
+      res.json({
+        purchases: payments.map(({ orderId, project_id, amount, createdAt }) => ({
+          orderId,
+          projectId: project_id,
+          // Null once the book has been deleted.
+          projectName: names.get(project_id) ?? null,
+          amount,
+          paidAt: createdAt,
+        })),
+      });
+    } catch (error) {
+      console.error("Error fetching purchases:", error);
+      res.status(500).json({ error: "Failed to fetch purchases" });
+    }
+  });
+
   router.get("/api/order", authMiddleware, async (req: Request, res: Response): Promise<any> => {
     const { order_id } = req.query;
     if (!order_id) {
